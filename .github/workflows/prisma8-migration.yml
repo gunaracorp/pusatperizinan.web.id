@@ -42,7 +42,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Cross-repo contract hash gate (P6 Task 77 — kanonik: repo publik)
+      - name: "Cross-repo contract hash gate (P6 Task 77 — repo publik = kanonik)"
         run: |
           curl -fsSL https://raw.githubusercontent.com/gunaracorp/pusatperizinan/main/src/prisma/contract.prisma -o /tmp/contract-peer.prisma
           sha256sum src/prisma/contract.prisma /tmp/contract-peer.prisma
