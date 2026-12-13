@@ -111,10 +111,17 @@ export async function verifyToken(token: string | undefined | null): Promise<Adm
     if (process.env.NODE_ENV === "production" && !adminPassword()) return null;
     return { id: "legacy", email: "legacy@admin", name: "Admin (transisi)", role: "ADMIN" };
   }
-  // Cek ulang ke DB: user harus masih ada & aktif (gugur saat dinonaktifkan)
+  // Cek ulang ke DB: user harus masih ada & aktif (gugur saat dinonaktifkan).
+  // FIX Task 76 (v1.1.0): sesi legacy transisi (id "legacy" — jalur
+  // ADMIN_PASSWORD) TIDAK punya baris AdminUser — re-check lama menolaknya
+  // selalu (401 setelah login sukses, ditemukan CI smoke). Jalur legacy
+  // diperiksa langsung dari env saat login, jadi dikecualikan dari re-check;
+  // memalsukannya membutuhkan ADMIN_SECRET (privilege yang sama dgn token asli).
   try {
-    const row = await db.adminUser.findUnique({ where: { id: session?.id } });
-    if (!row || row.isActive === false) return null;
+    if (session?.id !== "legacy") {
+      const row = await db.adminUser.findUnique({ where: { id: session?.id } });
+      if (!row || row.isActive === false) return null;
+    }
   } catch {
     // DB tidak tersedia — terima sesi token (masa aktif 12 jam tetap berlaku)
   }
