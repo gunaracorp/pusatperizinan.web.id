@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 import {
   ensureUpcomingWeeks,
   getEditorialBoard,
@@ -19,17 +19,22 @@ import { normalizeSlug } from "../posts/helpers";
 // PATCH /api/admin/editorial — kelola slot: skip / unskip / update topik
 // POST  /api/admin/editorial — aksi {action:"start-draft"}: buat draft
 //        Post CMS ter-prefill dari slot + tautkan (status → DRAFTED)
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN/EDITOR/SEO (modul Konten & SEO).
 // ============================================================
 // Kalender editorial blog 3×/minggu (ROADMAP-99 langkah 35):
 // Senin = Panduan · Rabu = Regulasi (berita) · Jumat = Tips Pajak.
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
 
+const WRITE_ROLES = ["OWNER", "ADMIN", "EDITOR", "SEO"] as const;
+
 export async function GET() {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -45,8 +50,15 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah slot editorial.` },
+      { status: 403 }
+    );
   }
   try {
     const body = await req.json();
@@ -109,8 +121,15 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan memulai draft editorial.` },
+      { status: 403 }
+    );
   }
   try {
     const body = await req.json();

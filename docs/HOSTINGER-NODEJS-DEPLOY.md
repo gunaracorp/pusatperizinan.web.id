@@ -28,7 +28,9 @@ Add these under Hostinger → Node.js Web App → Environment Variables. Do not 
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require
+ADMIN_USERNAME=admin
 ADMIN_PASSWORD=<your-unique-admin-password>
+ADMIN_SEED_PASSWORDS={"admin":"<your-unique-admin-password>"}
 ADMIN_SECRET=<at-least-32-random-characters>
 CRON_SECRET=<a-different-long-random-secret>
 PAYMENT_DEMO_MODE=false

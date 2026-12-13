@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 import {
   DEFAULT_TEMPLATE,
   detectTelegramChats,
@@ -17,12 +17,16 @@ import {
 //  GET  ?since=ISO → hanya log baru (untuk watcher real-time)
 //  PUT  → simpan pengaturan kanal Telegram/WhatsApp + template
 //  POST → aksi: test-telegram | test-whatsapp | retry | detect-telegram
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN (modul Notifikasi; kredensial kanal sensitif).
 // ============================================================
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+const WRITE_ROLES = ["OWNER", "ADMIN"] as const;
 
 function maskToken(t?: string | null): string | null {
   if (!t) return null;
@@ -52,7 +56,8 @@ function startOfDaysAgoWib(days: number): Date {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -121,8 +126,15 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah pengaturan notifikasi.` },
+      { status: 403 }
+    );
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
@@ -193,8 +205,15 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan menjalankan aksi notifikasi.` },
+      { status: 403 }
+    );
   }
   try {
     const body = (await req.json()) as {

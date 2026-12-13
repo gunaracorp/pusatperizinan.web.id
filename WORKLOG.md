@@ -55,3 +55,22 @@ Work Log:
 
 Stage Summary:
 - v1.2.0 — Mission Control menutup rantai konten penuh: edit blog di dashboard kini tampil instan di situs publik (webhook + batch 50), pengirim webhook bicara (warn di log, bukan diam), nol kredensial di repo (bootstrap env/log), kontrak database ber-gate hash dua arah, build reproducible via lockfile. Owner WAJIB: (1) set ADMIN_SEED_PASSWORDS baru ATAU catat password [ADMIN-SEED] dari log bila meng-bootstrap akun baru, (2) ROTASI 6 password lama di menu Pengguna (dulu ter-commit — dianggap terkatahui publik), (3) revoke token GitHub dari percakapan.
+
+---
+
+Task ID: 78
+Agent: Z.ai Code (main agent — Master Polymath mode)
+Task: Eksekusi P5 TINGKAT LANJUT rencana arsitektur (sisa fase kode, perintah owner "lanjut p5") — hasRole server-side di SELURUH endpoint tulis dashboard + penghapusan total jalur login legacy ADMIN_PASSWORD. Rilis v1.3.0.
+
+Work Log:
+- RBAC TOTAL: 17 endpoint / 23 method tulis yang dulu hanya cek "sudah login" kini ber-gate hasRole per method tulis — consultations PATCH, orders PATCH, orders/events POST, services POST/PATCH/DELETE, service-categories POST/PATCH, seed POST/DELETE, editorial PATCH/POST, posts POST, posts/[id] PUT/DELETE, collections PATCH, notifications PUT/POST, signatures POST, checks PATCH, leads PATCH, refunds POST, refunds/[id] PATCH; ditolak 403 dengan pesan "Role <role> tidak diizinkan ..." (pola konsisten dgn mo/users dari Task 75). Bersama gate lama: cakupan 19 endpoint / 27 method tulis — nol kecuali.
+- MATRIKS ROLE = NAV UI: Pesanan/Refund/Tanda-tangan OWNER/ADMIN/MANAGER; Konten/Blog/Editorial OWNER/ADMIN/EDITOR/SEO; Layanan/Kategori OWNER/ADMIN/EDITOR/CATALOG; Leads/Konsultasi +KARYAWAN; Checker OWNER/ADMIN/KARYAWAN; Database +MANAGER/CATALOG; Notifikasi & alat demo OWNER/ADMIN; Pengguna OWNER. GET tetap cukup sesi aktif (kontrak "guard tulis" Task 75).
+- LEGACY DIHAPUS: adminPassword() + verifyTokenLegacyHmac + cabang token expiry.hmac + fallback {password} di auth route — login WAJIB username (400 bila kosong); cookie sesi format lama gugur di verifyToken (semua sesi kini wajib baris AdminUser aktif — pengecualian id "legacy" dihapus karena tak lagi tercipta).
+- UI: login.tsx menonaktifkan tombol Masuk sampai username+password terisi (server juga 400); dashboard.tsx menyembunyikan tombol Isi/Hapus Data Demo untuk non-OWNER/ADMIN (canSeed) — server tetap 403 sbg jaring pengaman; footer sidebar v1.3.0.
+- CI & SMOKE: workflow +ADMIN_USERNAME +ADMIN_SEED_PASSWORDS (seed akun "admin" dgn password CI — dulu login smoke bergantung jalur legacy yang baru dihapus → pasti merah); verify-followup.ts & verify-recovery.ts & test-onpublish-hook.mjs login {username,password}; makna ADMIN_PASSWORD = password akun RBAC.
+- DOKUMENTASI: .env.example (LOGIN RBAC + 3 variabel), README §05 (guard total + login wajib username) + tabel variabel (+ADMIN_USERNAME/PASSWORD/SEED_PASSWORDS), PRISMA-POSTGRES-GRATIS.md, HOSTINGER-NODEJS-DEPLOY.md, remote-setup.sh, ensure-pg.sh.
+- VERSIONING 6 titik v1.3.0 "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati": version.ts (+entri Task 78, 4 rilis) · package.json 1.3.0 · scripts/ver.json mirror · CHANGELOG [1.3.0] · WORKLOG (entri ini) · STATE.md.
+- QA BUKTI: grep nol referensi guard()/authed() yatim (chats & overview tetap guard lokal utk endpoint baca) · tsc --noEmit 0 error · eslint . 0 temuan · 27/27 method tulis ber-gate hasRole (rg terverifikasi).
+
+Stage Summary:
+- v1.3.0 — Mission Control menutup fase terakhir rencana arsitektur: role APA PUN yang sudah login tidak lagi bisa menulis di modul di luar jatahnya (403 server-side, bukan sekadar menu disembunyikan), dan pintu belakang password-tunggal sudah dibongkar total — setiap sesi kini milik satu akun RBAC yang ter-audit. Owner WAJIB: (1) rotasi password 6 akun lama di menu Pengguna bila belum (Task 77), (2) siapkan ADMIN_SEED_PASSWORDS ATAU catat [ADMIN-SEED] dari log bila suatu saat bootstrap akun dari tabel kosong, (3) revoke token GitHub yang pernah dibagikan di percakapan.

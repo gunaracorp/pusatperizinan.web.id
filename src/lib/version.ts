@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.3.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial";
+export const RELEASE_NAME = "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2026-12-14";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,19 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.3.0",
+    date: "2026-12-14",
+    type: "minor",
+    name: "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati",
+    taskId: "78",
+    highlights: [
+      "P5 tingkat lanjut ditutup: SEMUA endpoint tulis dashboard (19 endpoint / 27 method tulis, termasuk 17 endpoint / 23 method yang baru digate) kini ber-gate hasRole server-side — dulu 17 endpoint cukup 'sudah login' sehingga role apa pun (mis. EDITOR atau KARYAWAN) bisa mengubah status pesanan, memutus refund, menghapus layanan, dan menyentuh pengaturan notifikasi asal punya cookie valid.",
+      "Jalur login legacy ADMIN_PASSWORD DIHAPUS total (fungsi adminPassword, token format lama expiry.hmac, fallback {password} tanpa username) — login kini WAJIB username akun RBAC; UI login menonaktifkan tombol Masuk sampai username terisi; cookie sesi format lama otomatis gugur.",
+      "Matriks role mengikuti NAV UI: Pesanan/Refund/Tanda-tangan = OWNER/ADMIN/MANAGER; Konten/Blog/Editorial = OWNER/ADMIN/EDITOR/SEO; Layanan/Kategori = OWNER/ADMIN/EDITOR/CATALOG; Leads/Konsultasi = +KARYAWAN; Checker = OWNER/ADMIN/KARYAWAN; Database = +MANAGER/CATALOG; Notifikasi & alat data demo = OWNER/ADMIN; manajemen Pengguna tetap OWNER.",
+      "Konsistensi UI: tombol Isi/Hapus Data Demo disembunyikan untuk role lain (server menolak 403); skrip smoke QA & dokumentasi env disinkron ke login RBAC (ADMIN_USERNAME + ADMIN_PASSWORD = password akun, bukan lagi jalur bypass).",
+    ],
+  },
   {
     version: "1.2.0",
     date: "2026-12-14",

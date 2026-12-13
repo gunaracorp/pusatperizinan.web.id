@@ -5,11 +5,13 @@ import { db } from "../src/lib/db";
 // Menjalankan: seed order PENDING due → antrean admin → prefill
 // wa.me + link bayar → sweep via cron (tanpa kanal = skipped) →
 // 401 tanpa auth → respons tanpa PII → cleanup.
-// Jalankan: ADMIN_PASSWORD=<pw> bunx tsx scripts/verify-recovery.ts
+// Jalankan: ADMIN_USERNAME=<user> ADMIN_PASSWORD=<pw> bunx tsx scripts/verify-recovery.ts
+// (Task 78: login kini lewat akun RBAC — username wajib.)
 // ============================================================
 
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:3000";
 const password = process.env.ADMIN_PASSWORD;
+const username = process.env.ADMIN_USERNAME || "admin";
 if (!password) throw new Error("ADMIN_PASSWORD wajib diset untuk recovery smoke test.");
 
 const stamp = `recovery-prisma8-${Date.now()}`;
@@ -38,7 +40,9 @@ async function main() {
     const login = await fetch(`${baseUrl}/api/admin/auth`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ password }),
+      // Task 78 (v1.3.0): jalur legacy password-tunggal dihapus — login
+      // kini WAJIB username akun RBAC (password akun = ADMIN_PASSWORD).
+      body: JSON.stringify({ username, password }),
     });
     const rawCookie = login.headers.get("set-cookie") || "";
     const cookie = rawCookie.split(";")[0];

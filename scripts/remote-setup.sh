@@ -22,8 +22,10 @@ echo ""
 # 1. Pastikan file env ada
 if [[ ! -f .env.production ]]; then
   echo "⚠  .env.production belum ada. Contoh minimal:"
-  echo '   DATABASE_URL=file:'"$APP_DIR"'/db/custom.db'
+  echo '   DATABASE_URL=postgresql://...'
+  echo '   ADMIN_USERNAME=admin'
   echo '   ADMIN_PASSWORD=KataSandiKuatAnda'
+  echo '   ADMIN_SEED_PASSWORDS={"admin":"KataSandiKuatAnda"}'
   echo '   ADMIN_SECRET=stringAcakPanjang32KarakterLebih'
   echo "   → buat via File Manager, lalu jalankan ulang script ini."
 fi

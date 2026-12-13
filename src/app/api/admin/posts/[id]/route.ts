@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { submitIndexNow, markPinged } from "@/lib/seo-ping-core.mjs";
 import { pingMainRevalidate } from "@/lib/site-sync";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 import {
   getAllCmsPosts,
   ensureUniqueSlug,
@@ -17,18 +17,23 @@ import { normalizeSlug, sanitizeFaq, sanitizeSections } from "../helpers";
 // GET    /api/admin/posts/[id] — detail post
 // PUT    /api/admin/posts/[id] — update post
 // DELETE /api/admin/posts/[id] — hapus post
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN/EDITOR/SEO (modul Konten & SEO — blog).
 // ============================================================
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+const WRITE_ROLES = ["OWNER", "ADMIN", "EDITOR", "SEO"] as const;
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   const { id } = await params;
@@ -43,8 +48,15 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah artikel.` },
+      { status: 403 }
+    );
   }
   try {
     const { id } = await params;
@@ -155,8 +167,15 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan menghapus artikel.` },
+      { status: 403 }
+    );
   }
   try {
     const { id } = await params;

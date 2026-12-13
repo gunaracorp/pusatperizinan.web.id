@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 
 // ============================================================
 // GET   /api/admin/leads — daftar lead (search/filter/sort/paginasi)
 // PATCH /api/admin/leads — update status / catatan / nilai / paket
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN/MANAGER/KARYAWAN (modul Leads).
 // ============================================================
 
 const STATUSES = ["NEW", "CONTACTED", "CONSULTED", "CLOSED_WON", "CLOSED_LOST"];
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
 
+const WRITE_ROLES = ["OWNER", "ADMIN", "MANAGER", "KARYAWAN"] as const;
+
 export async function GET(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -64,8 +69,15 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah lead.` },
+      { status: 403 }
+    );
   }
   try {
     const { id, status, notes, estimatedValue, package: pkg } = await req.json();

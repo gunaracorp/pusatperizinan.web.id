@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 // Token = HMAC-SHA256(payload b64) di cookie httpOnly, payload
 // memuat expiry + identitas (id/email/nama/role) — dicek ulang
 // ke DB tiap request (isActive) supaya nonaktif langsung gugur.
-// Fallback legacy: ADMIN_PASSWORD tunggal → role ADMIN (transisi).
+// Task 78 (v1.3.0): jalur legacy ADMIN_PASSWORD (password tunggal
+// → role ADMIN) DIHAPUS total — login kini WAJIB akun RBAC.
 // ============================================================
 
 export const ADMIN_COOKIE = "pp_admin_token";
@@ -22,11 +23,6 @@ export interface AdminSession {
   email: string;
   name: string;
   role: AdminRole;
-}
-
-/** Password diatur lewat env ADMIN_PASSWORD (jalur transisi lama). */
-export function adminPassword(): string {
-  return process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === "production" ? "" : "admin2026");
 }
 
 function secret(): string {
@@ -82,60 +78,35 @@ export function createToken(session: AdminSession): { token: string; maxAge: num
   return { token: `${body}.${sign(body)}`, maxAge: Math.floor(TTL_MS / 1000) };
 }
 
-/** Verifikasi token → sesi (cek isActive ke DB). Token lama (format
- * legacy expiry.hmac) dipetakan ke role ADMIN agar transisi aman. */
+/** Verifikasi token → sesi (cek isActive ke DB).
+ * Task 78 (v1.3.0): jalur token legacy (format `${expiry}.${hmac}` dari
+ * auth password-tunggal) DIHAPUS — cookie lama gugur di sini dan pemegangnya
+ * diminta login ulang lewat akun RBAC masing-masing. Semua sesi kini wajib
+ * punya baris AdminUser yang masih aktif (gugur saat dinonaktifkan). */
 export async function verifyToken(token: string | undefined | null): Promise<AdminSession | null> {
   if (!token || !token.includes(".")) return null;
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
   let session: AdminSession | null = null;
-  let isLegacy = false;
-  if (/^\d+$/.test(body)) {
-    // token lama: `${expiry}.${hmac(expiry)}` dari single-password auth
-    if (!verifyTokenLegacyHmac(body, sig)) return null;
-    isLegacy = true;
-  } else {
-    try {
-      const expected = sign(body);
-      if (expected.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
-        return null;
-      }
-      const parsed = fromB64url(body) as { e?: number; s?: AdminSession };
-      if (!parsed?.e || !parsed?.s || parsed.e < Date.now()) return null;
-      session = parsed.s;
-    } catch {
+  try {
+    const expected = sign(body);
+    if (expected.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
       return null;
     }
-  }
-  if (isLegacy) {
-    if (process.env.NODE_ENV === "production" && !adminPassword()) return null;
-    return { id: "legacy", email: "legacy@admin", name: "Admin (transisi)", role: "ADMIN" };
+    const parsed = fromB64url(body) as { e?: number; s?: AdminSession };
+    if (!parsed?.e || !parsed?.s || parsed.e < Date.now()) return null;
+    session = parsed.s;
+  } catch {
+    return null;
   }
   // Cek ulang ke DB: user harus masih ada & aktif (gugur saat dinonaktifkan).
-  // FIX Task 76 (v1.1.0): sesi legacy transisi (id "legacy" — jalur
-  // ADMIN_PASSWORD) TIDAK punya baris AdminUser — re-check lama menolaknya
-  // selalu (401 setelah login sukses, ditemukan CI smoke). Jalur legacy
-  // diperiksa langsung dari env saat login, jadi dikecualikan dari re-check;
-  // memalsukannya membutuhkan ADMIN_SECRET (privilege yang sama dgn token asli).
   try {
-    if (session?.id !== "legacy") {
-      const row = await db.adminUser.findUnique({ where: { id: session?.id } });
-      if (!row || row.isActive === false) return null;
-    }
+    const row = await db.adminUser.findUnique({ where: { id: session?.id } });
+    if (!row || row.isActive === false) return null;
   } catch {
     // DB tidak tersedia — terima sesi token (masa aktif 12 jam tetap berlaku)
   }
   return session;
-}
-
-function verifyTokenLegacyHmac(payload: string, sig: string): boolean {
-  try {
-    const expected = sign(payload);
-    if (expected.length !== sig.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
-  } catch {
-    return false;
-  }
 }
 
 // ---------- Role gate ----------

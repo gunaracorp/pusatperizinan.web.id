@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 
 // ============================================================
 // PATCH /api/admin/refunds/[id] — ubah status / biaya terpakai
 // (Dashboard ACC sistem-refund.html). Riwayat `hist` di-append
 // server-side; penolakan (TJ) WAJIB beralasan; transisi dibatasi
-// status enum AJ|KT|ST|PC|DB|TJ. Guard: cookie admin (sama dengan
-// Mission Control /admin).
+// status enum AJ|KT|ST|PC|DB|TJ.
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — refund
+// = uang kembali ke klien: OWNER/ADMIN/MANAGER (modul Pesanan).
 // ============================================================
 
 const STATUS_LIST = ["AJ", "KT", "ST", "PC", "DB", "TJ"];
@@ -21,17 +22,26 @@ const STATUS_LABEL: Record<string, string> = {
   TJ: "Ditolak",
 };
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+const WRITE_ROLES = ["OWNER", "ADMIN", "MANAGER"] as const;
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan memutus refund.` },
+      { status: 403 }
+    );
   }
   try {
     const { id } = await params;

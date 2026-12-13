@@ -1,25 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 
 // ============================================================
 // GET    /api/admin/refunds — daftar pengajuan refund (live dari DB)
 // POST   /api/admin/refunds — impor tiket lama dari localStorage
 //        perangkat admin (migrasi data sebelum era server — tiket
 //        lama dipertahankan nomornya; duplikat dilewati)
-// Guard: cookie admin (sama dengan Mission Control /admin).
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — refund
+// = uang kembali ke klien: OWNER/ADMIN/MANAGER (modul Pesanan).
 // ============================================================
 
 const STATUS_LIST = ["AJ", "KT", "ST", "PC", "DB", "TJ"];
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
 
+const WRITE_ROLES = ["OWNER", "ADMIN", "MANAGER"] as const;
+
 export async function GET(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -70,8 +74,15 @@ export async function GET(req: NextRequest) {
 // Impor data lama (localStorage perangkat admin dari era pra-server).
 // Tiket lama dipertahankan; baris dengan tiket sama dilewati (idempoten).
 export async function POST(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengimpor tiket refund.` },
+      { status: 403 }
+    );
   }
   try {
     const body = (await req.json().catch(() => null)) as { rows?: Record<string, unknown>[] } | null;

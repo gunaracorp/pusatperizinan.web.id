@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 import { getAllServiceCategories, writeAudit } from "@/lib/content-cms";
 
 // ============================================================
@@ -12,10 +12,14 @@ import { getAllServiceCategories, writeAudit } from "@/lib/content-cms";
 // PATCH /api/admin/service-categories — ubah kategori (id + field)
 // ============================================================
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN/EDITOR/CATALOG (modul Layanan CMS).
+const WRITE_ROLES = ["OWNER", "ADMIN", "EDITOR", "CATALOG"] as const;
 
 function normalizeCategorySlug(raw: string): string {
   return raw
@@ -40,7 +44,8 @@ async function uniqueCategorySlug(base: string): Promise<string> {
 }
 
 export async function GET() {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -55,8 +60,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan membuat kategori.` },
+      { status: 403 }
+    );
   }
   try {
     const body = await req.json();
@@ -103,8 +115,15 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah kategori.` },
+      { status: 403 }
+    );
   }
   try {
     const body = await req.json();

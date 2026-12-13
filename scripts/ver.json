@@ -7,9 +7,9 @@
     "url": "https://pusatperizinan.web.id"
   },
   "version": {
-    "current": "1.2.0",
-    "label": "v1.2.0 — Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial",
-    "releaseName": "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial",
+    "current": "1.3.0",
+    "label": "v1.3.0 — Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati",
+    "releaseName": "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati",
     "releasedAt": "2026-12-14",
     "channel": "stable",
     "timezone": "Asia/Jakarta (WIB)",
@@ -38,26 +38,43 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "releases": {
-    "total": 3,
+    "total": 4,
     "current": {
-      "version": "1.1.0",
-      "date": "2026-12-13",
+      "version": "1.3.0",
+      "date": "2026-12-14",
       "type": "minor",
-      "name": "Perisai Mission Control — Hardening Keamanan & Sinkronisasi",
-      "taskId": "76",
+      "name": "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati",
+      "taskId": "78",
       "highlights": [
-        "FIX KRITIS: gate login /admin meng-await verifyToken (dulu: dashboard ter-serve ke anonim + reload loop).",
-        "FIX KRITIS: /api/admin/followup & /api/admin/recovery menolak akses anonim (dulu: PII lead/order bocor).",
-        "Hardening: throttle login anti-brute-force, scheduler follow-up dimatikan di dashboard, next.config dibersihkan, ver.json + /api/version kini turunan version.ts."
+        "P5 tingkat lanjut ditutup: SEMUA endpoint tulis dashboard (19 endpoint / 27 method tulis, termasuk 17 endpoint / 23 method yang baru digate) kini ber-gate hasRole server-side — dulu 17 endpoint cukup 'sudah login' sehingga role apa pun (mis. EDITOR atau KARYAWAN) bisa mengubah status pesanan, memutus refund, menghapus layanan, dan menyentuh pengaturan notifikasi asal punya cookie valid.",
+        "Jalur login legacy ADMIN_PASSWORD dihapus total — login WAJIB username akun RBAC; cookie sesi format lama otomatis gugur.",
+        "CI & skrip smoke pindah ke login RBAC (ADMIN_USERNAME + ADMIN_SEED_PASSWORDS); dokumen env disinkron 6 titik."
       ]
     },
     "history": [
+      {
+        "version": "1.3.0",
+        "date": "2026-12-14",
+        "type": "minor",
+        "name": "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati",
+        "taskId": "78",
+        "highlights": [
+          "P5 tingkat lanjut ditutup: SEMUA endpoint tulis dashboard (19 endpoint / 27 method tulis, termasuk 17 endpoint / 23 method yang baru digate) kini ber-gate hasRole server-side — dulu 17 endpoint cukup 'sudah login' sehingga role apa pun (mis. EDITOR atau KARYAWAN) bisa mengubah status pesanan, memutus refund, menghapus layanan, dan menyentuh pengaturan notifikasi asal punya cookie valid.",
+          "Jalur login legacy ADMIN_PASSWORD dihapus total — login WAJIB username akun RBAC; cookie sesi format lama otomatis gugur.",
+          "CI & skrip smoke pindah ke login RBAC (ADMIN_USERNAME + ADMIN_SEED_PASSWORDS); dokumen env disinkron 6 titik."
+        ]
+      },
       {
         "version": "1.2.0",
         "date": "2026-12-14",
         "type": "minor",
         "name": "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial",
-        "taskId": "77"
+        "taskId": "77",
+        "highlights": [
+          "I-03: publish/unpublish/hapus blog kini memicu webhook revalidate ke situs publik (dulu hanya IndexNow).",
+          "I-04: pengirim webhook dipecah batch 50 dan semua dikirim; kegagalan dicatat console.warn (dulu diam).",
+          "I-01: 6 password default dihapus dari kode & README (bootstrap via env ADMIN_SEED_PASSWORDS / log [ADMIN-SEED])."
+        ]
       },
       {
         "version": "1.1.0",

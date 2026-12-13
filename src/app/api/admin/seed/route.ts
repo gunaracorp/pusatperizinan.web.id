@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 
 // ============================================================
 // POST /api/admin/seed — isi data demo terlabel "Demo*" (bisa dihapus 1-klik)
 // DELETE /api/admin/seed — hapus SEMUA data demo
 // Semua baris diberi prefix jelas agar tidak tercampur data asli.
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — alat data
+// demo hanya untuk OWNER/ADMIN (tombolnya kini juga disembunyikan di UI
+// untuk role lain).
 // ============================================================
 
-async function authed(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+const WRITE_ROLES = ["OWNER", "ADMIN"] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = () => Date.now();
@@ -37,8 +42,15 @@ const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const waDemo = () => `62812${String(Math.floor(Math.random() * 90000000) + 10000000)}`;
 
 export async function POST(req: NextRequest) {
-  if (!(await authed())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengisi data demo.` },
+      { status: 403 }
+    );
   }
   try {
     const existing = await db.lead.count({ where: { name: { startsWith: "Demo" } } });
@@ -191,8 +203,15 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE() {
-  if (!(await authed())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan menghapus data demo.` },
+      { status: 403 }
+    );
   }
   try {
     const [leads, consults, chats, checks, docs, subs, testi, road] = await Promise.all([

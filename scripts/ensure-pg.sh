@@ -18,7 +18,7 @@ if ! grep -q "$EXPECTED_URL" .env 2>/dev/null; then
   # (kunci IndexNow memang dirancang publik — bukan rahasia).
   # Wajib ikut dipulihkan: tanpa ini ping instan Bing/Yandex/Naver
   # (POST /api/indexnow) gagal 400 setiap kali sandbox direcycle.
-  printf '# PusatPerizinan.com — sandbox lokal (jangan commit)\nDATABASE_URL="%s"\nADMIN_PASSWORD="admin-sandbox-2026"\nADMIN_SECRET="%s"\nCRON_SECRET="%s"\nPAYMENT_DEMO_MODE="true"\nFOLLOWUP_SWEEP_MINUTES="0"\nNEXT_PUBLIC_GA_ID="G-KMZRQJQXCB"\nINDEXNOW_KEY="fc3546a2cb9d002f2e886b3b3dbb159e"\n' "$EXPECTED_URL" "$S1" "$S2" > .env
+  printf '# PusatPerizinan.com — sandbox lokal (jangan commit)\nDATABASE_URL="%s"\nADMIN_USERNAME="admin"\nADMIN_PASSWORD="admin-sandbox-2026"\nADMIN_SEED_PASSWORDS=\'{"admin":"admin-sandbox-2026"}\'\nADMIN_SECRET="%s"\nCRON_SECRET="%s"\nPAYMENT_DEMO_MODE="true"\nFOLLOWUP_SWEEP_MINUTES="0"\nNEXT_PUBLIC_GA_ID="G-KMZRQJQXCB"\nINDEXNOW_KEY="fc3546a2cb9d002f2e886b3b3dbb159e"\n' "$EXPECTED_URL" "$S1" "$S2" > .env
   echo "[ensure-pg] .env sandbox dipulihkan (DATABASE_URL PostgreSQL)"
 fi
 
