@@ -20,6 +20,8 @@ Riwayat platform bersama (situs publik pusatperizinan.com): [CHANGELOG repo saud
 - **Inkonsistensi versi ditutup total**: `scripts/ver.json` warisan situs publik (1.43.0, 67 entri, prismaModels 29) diregenerasi untuk dashboard; `/api/version` `nextRelease` hardcode "v1.42.0" kini turunan konstanta `NEXT_RELEASE_NOTE`; `PLATFORM_STATS` kini statistik dashboard yang benar (12 tab, 17 register, 6 role, 24 API, 30 model) + komponen warisan landing tetap ter-serve angka platform yang konsisten.
 - **Komentar kontrak prisma dikoreksi**: daftar role `AdminUser` (menambah MANAGER & KARYAWAN) dan "19 register" → **17 register** `MoEntry`.
 
+- **FIX #4 — smoke CI recovery diadaptasi ke kontrak arsitektur** (ditemukan CI): `scripts/verify-recovery.ts` masih memanggil `POST /api/cron/recovery` yang memang tidak ada di dashboard (sisa salinan Task 75 dari situs publik) → 404 HTML → SyntaxError. Kini smoke JUSTRU mengetes kontrak: endpoint cron harus TIDAK ada di dashboard (HTTP 404) dan dashboard tidak boleh menyisakan `RecoveryLog` (anti dobel-kirim) — kegagalan kontrak = CI gagal.
+
 ### 🧹 Changed / Removed
 - Duplikasi kode disatukan: `normalizeWaDigits`, `brand`, `SWEEP_BATCH` kini satu definisi di `src/lib/wa-utils.ts` (dulu identik terduplikasi di `followup.ts` dan `recovery.ts` — perubahan satu sisi mudah lupa sisi lain).
 - 3 tests shell warisan dihapus (`tests/*.sh`): merujuk folder `.zscripts` yang tidak pernah ada di repo — gagal langsung 100%.

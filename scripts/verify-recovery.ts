@@ -71,23 +71,24 @@ async function main() {
     }
     console.log("[recovery-smoke] PASS unauthenticated request denied");
 
-    // 5) Sweep via cron endpoint (tanpa kanal → skippedNoChannel, tetap sukses)
+    // 5) KONTRAK ARSITEKTUR (Task 76): endpoint cron sweep TIDAK BOLEH ADA di
+    //    dashboard — sweep recovery = monopoli situs publik (anti dobel-kirim
+    //    pesan pada satu database bersama). Dulu: smoke memanggil /api/cron/
+    //    recovery yang tidak ada di repo ini (sisa salinan Task 75) → 404 HTML
+    //    → SyntaxError parse JSON (ditemukan CI). Kini 404 justru diharapkan.
     const cron = await fetch(`${baseUrl}/api/cron/recovery`, { method: "POST", headers: { cookie } });
-    const cronBody = await cron.json();
-    if (!cron.ok || cronBody.success !== true || typeof cronBody.data?.scanned !== "number") {
-      throw new Error(`Cron sweep failed: HTTP ${cron.status}`);
+    if (cron.ok) {
+      throw new Error("Dashboard must NOT expose /api/cron/recovery (sweep = monopoli situs publik)");
     }
-    if (cronBody.data.skippedNoChannel !== true) {
-      // Kanal bisa saja terpasang di env — bukan kegagalan QA, hanya catatan.
-      console.log("[recovery-smoke] NOTE channel configured; sweep executed with sends:", JSON.stringify(cronBody.data));
-    }
-    console.log("[recovery-smoke] PASS cron sweep endpoint");
+    console.log(`[recovery-smoke] PASS cron sweep correctly absent in dashboard (HTTP ${cron.status})`);
 
-    // 6) Idempotensi struktur: log unik per (orderId, step, lane)
+    // 6) KONTRAK ANTI-DOBEL-KIRIM: dashboard tidak menyapu → nol RecoveryLog
+    //    untuk order uji ini (pengiriman & pencatatan log = situs publik).
     const logs = await db.recoveryLog.findMany({ where: { orderId } });
-    const unique = new Set(logs.map((l) => `${l.step}:${l.lane}`));
-    if (unique.size !== logs.length) throw new Error("RecoveryLog violated (orderId, step, lane) uniqueness");
-    console.log("[recovery-smoke] PASS recovery log uniqueness");
+    if (logs.length !== 0) {
+      throw new Error("Dashboard must not sweep recovery — found RecoveryLog entries");
+    }
+    console.log("[recovery-smoke] PASS dashboard tidak menyapu (nol RecoveryLog)");
   } finally {
     if (orderId) {
       await db.recoveryLog.deleteMany({ where: { orderId } });
