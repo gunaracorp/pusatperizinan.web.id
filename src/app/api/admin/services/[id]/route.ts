@@ -4,7 +4,7 @@ import { submitIndexNow, markPinged } from "@/lib/seo-ping-core.mjs";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 import {
   ensureUniqueServiceSlug,
   getCmsServiceById,
@@ -23,12 +23,16 @@ import { pingMainRevalidate } from "@/lib/site-sync";
 // PATCH  /api/admin/services/[id] — update (snapshot revisi SEBELUM ubah +
 //        audit diff + riwayat harga bila berubah + revalidate + ping)
 // DELETE /api/admin/services/[id] — arsipkan snapshot lalu hapus (audit)
+// Task 78 (v1.3.0): tulis ber-gate role server-side (RBAC) — sesuai
+// NAV UI: OWNER/ADMIN/EDITOR/CATALOG (modul Layanan CMS).
 // ============================================================
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
+
+const WRITE_ROLES = ["OWNER", "ADMIN", "EDITOR", "CATALOG"] as const;
 
 function clientMeta(req: NextRequest) {
   return { ip: req.headers.get("x-forwarded-for"), userAgent: req.headers.get("user-agent") };
@@ -67,7 +71,8 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   const { id } = await params;
@@ -115,8 +120,17 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  // Task 78 (v1.3.0): gate role tulis — perubahan layanan langsung tampil
+  // di situs publik (webhook revalidate); role di luar daftar ditolak 403.
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah layanan.` },
+      { status: 403 }
+    );
   }
   const { id } = await params;
   try {
@@ -306,8 +320,17 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  // Task 78 (v1.3.0): gate role tulis — penghapusan layanan = aksi destruktif
+  // (masih disnapshot dulu); role di luar daftar ditolak 403.
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan menghapus layanan.` },
+      { status: 403 }
+    );
   }
   const { id } = await params;
   try {

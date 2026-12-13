@@ -1,23 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, hasRole, verifyToken } from "@/lib/admin-auth";
 
 // ============================================================
 // GET   /api/admin/orders — daftar pesanan (search/filter/paginasi)
 // PATCH /api/admin/orders — admin ubah status manual (mis. transfer
 //         manual dikonfirmasi, atau kembalikan ke PENDING)
+// Task 78 (v1.3.0): tulis kini ber-gate role server-side (RBAC) —
+// sesuai NAV UI: OWNER/ADMIN/MANAGER (modul Pesanan).
 // ============================================================
 
 const STATUSES = ["PENDING", "PAID", "FAILED", "EXPIRED", "CANCELLED", "CHALLENGE", "REFUNDED"];
 
-async function guard(): Promise<boolean> {
+async function session() {
   const store = await cookies();
-  return Boolean(await verifyToken(store.get(ADMIN_COOKIE)?.value));
+  return await verifyToken(store.get(ADMIN_COOKIE)?.value);
 }
 
+const WRITE_ROLES = ["OWNER", "ADMIN", "MANAGER"] as const;
+
 export async function GET(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
@@ -88,8 +93,17 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await guard())) {
+  const me = await session();
+  if (!me) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
+  // Task 78 (v1.3.0): gate role tulis — perubahan status pesanan = aksi
+  // operasional (uang masuk); EDITOR/SEO/KARYAWAN ditolak 403.
+  if (!hasRole(me, WRITE_ROLES)) {
+    return NextResponse.json(
+      { success: false, error: `Role ${me.role} tidak diizinkan mengubah pesanan.` },
+      { status: 403 }
+    );
   }
   try {
     const body = (await req.json()) as { orderNo?: string; status?: string };

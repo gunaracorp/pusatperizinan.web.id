@@ -102,7 +102,9 @@ Urusan VPS (Node, clone, build) mengikuti [runbook deploy](./HOSTINGER-NODEJS-DE
 cd /opt/app/pusatperizinan   # setelah git clone (lihat runbook)
 cat > .env <<'EOF'
 DATABASE_URL=postgresql://...SALIN-STRING-DIRECT-DARI-CONSOLE...&sslmode=require
-ADMIN_PASSWORD=<password-admin-unik-anda>
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<password-akun-admin-anda>
+ADMIN_SEED_PASSWORDS='{"admin":"<password-akun-admin-anda>"}'
 ADMIN_SECRET=<32+karakter-acak: openssl rand -hex 24>
 CRON_SECRET=<32+karakter-acak-kedua>
 PAYMENT_DEMO_MODE=false

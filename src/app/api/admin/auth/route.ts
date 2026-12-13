@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import {
-  ADMIN_COOKIE, adminPassword, createToken, verifyToken,
+  ADMIN_COOKIE, createToken, verifyToken,
   ensureAdminUsersSeeded, verifyPassword, type AdminSession,
 } from "@/lib/admin-auth";
 import { loginThrottleCheck, loginThrottleFail, loginThrottleSuccess } from "@/lib/login-throttle";
@@ -11,9 +11,11 @@ import { loginThrottleCheck, loginThrottleFail, loginThrottleSuccess } from "@/l
 // PUSATPERIZINAN.WEB.ID — POST /api/admin/auth (Task 75, RBAC)
 // Login multi-user (username/email + password, tabel AdminUser,
 // scrypt) — 6 akun default di-seed otomatis saat login pertama.
-// Fallback transisi: {password} saja memakai ADMIN_PASSWORD lama.
 // Task 76 (v1.1.0): + throttle brute-force per IP+username
 // (5 kegagalan dalam 10 menit → kunci 10 menit, respons 429).
+// Task 78 (v1.3.0): fallback transisi password tunggal
+// ADMIN_PASSWORD DIHAPUS — username kini WAJIB, semua login
+// lewat akun RBAC (satu akun per orang, aksi ter-audit).
 // GET  — info sesi (untuk dashboard menampilkan nama & role)
 // DELETE — logout
 // ============================================================
@@ -35,6 +37,15 @@ export async function POST(req: NextRequest) {
     if (!password) {
       return NextResponse.json({ success: false, error: "Password wajib diisi." }, { status: 400 });
     }
+    // Task 78 (v1.3.0): username WAJIB — jalur password-tunggal legacy
+    // (env ADMIN_PASSWORD, sesi id "legacy") sudah dihapus; login hanya
+    // lewat akun RBAC agar setiap aksi terikat identitas + audit trail.
+    if (!username) {
+      return NextResponse.json(
+        { success: false, error: "Username wajib diisi (ceo, admin, manager, editor, seo, atau karyawan)." },
+        { status: 400 }
+      );
+    }
 
     // Task 76 (v1.1.0): gerbang anti-brute-force sebelum menyentuh DB
     const throttle = loginThrottleCheck(req, username);
@@ -47,24 +58,17 @@ export async function POST(req: NextRequest) {
 
     let session: AdminSession | null = null;
 
-    // 1) Jalur RBAC multi-user
-    if (username) {
-      const email = username.includes("@") ? username : `${username}@pusatperizinan.web.id`;
-      const user = await db.adminUser.findUnique({ where: { email } });
-      if (user && user.isActive !== false && verifyPassword(password, String(user.passwordHash))) {
-        session = {
-          id: String(user.id),
-          email: String(user.email),
-          name: String(user.name),
-          role: String(user.role) as AdminSession["role"],
-        };
-        await db.adminUser.update({ where: { id: String(user.id) }, data: { lastLoginAt: new Date() } as any });
-      }
-    } else {
-      // 2) Fallback transisi: password tunggal env (role ADMIN)
-      if (adminPassword() && password === adminPassword()) {
-        session = { id: "legacy", email: "legacy@admin", name: "Admin (transisi)", role: "ADMIN" };
-      }
+    // Jalur RBAC multi-user (satu-satunya jalur login sejak v1.3.0)
+    const email = username.includes("@") ? username : `${username}@pusatperizinan.web.id`;
+    const user = await db.adminUser.findUnique({ where: { email } });
+    if (user && user.isActive !== false && verifyPassword(password, String(user.passwordHash))) {
+      session = {
+        id: String(user.id),
+        email: String(user.email),
+        name: String(user.name),
+        role: String(user.role) as AdminSession["role"],
+      };
+      await db.adminUser.update({ where: { id: String(user.id) }, data: { lastLoginAt: new Date() } as any });
     }
 
     if (!session) {

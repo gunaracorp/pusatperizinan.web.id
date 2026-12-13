@@ -98,6 +98,9 @@ export function AdminDashboard() {
   const [soundOn, setSoundOn] = useState(true);
   const [role, setRole] = useState<AdminRole | null>(null);
   const [userName, setUserName] = useState<string>("");
+  // Task 78 (v1.3.0): alat data demo hanya OWNER/ADMIN — server juga menolak
+  // (403) bila role lain memanggil /api/admin/seed langsung.
+  const canSeed = role === "OWNER" || role === "ADMIN";
   const lastSeenRef = useRef<string>(new Date().toISOString());
   const toastRef = useRef(toast);
   // Ref mirror HARUS di effect (bukan render) — render harus murni.
@@ -296,27 +299,29 @@ export function AdminDashboard() {
 
         {navItems()}
 
-        <div className="mt-6 space-y-2 border-t border-stone-800/80 pt-4">
-          <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-stone-600">Alat Data</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={seed}
-            disabled={seedBusy}
-            className="w-full justify-start border-stone-700 bg-stone-900/60 text-stone-300 hover:bg-stone-800 hover:text-stone-100"
-          >
-            <Database aria-hidden className="mr-2 h-4 w-4" /> Isi Data Demo
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={purgeDemo}
-            disabled={seedBusy}
-            className="w-full justify-start border-stone-700 bg-stone-900/60 text-stone-400 hover:bg-rose-500/10 hover:text-rose-300"
-          >
-            <Trash2 aria-hidden className="mr-2 h-4 w-4" /> Hapus Data Demo
-          </Button>
-        </div>
+        {canSeed && (
+          <div className="mt-6 space-y-2 border-t border-stone-800/80 pt-4">
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-stone-600">Alat Data</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={seed}
+              disabled={seedBusy}
+              className="w-full justify-start border-stone-700 bg-stone-900/60 text-stone-300 hover:bg-stone-800 hover:text-stone-100"
+            >
+              <Database aria-hidden className="mr-2 h-4 w-4" /> Isi Data Demo
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={purgeDemo}
+              disabled={seedBusy}
+              className="w-full justify-start border-stone-700 bg-stone-900/60 text-stone-400 hover:bg-rose-500/10 hover:text-rose-300"
+            >
+              <Trash2 aria-hidden className="mr-2 h-4 w-4" /> Hapus Data Demo
+            </Button>
+          </div>
+        )}
 
         <div className="mt-auto pt-4">
           {userName && (
@@ -333,7 +338,7 @@ export function AdminDashboard() {
           >
             <LogOut aria-hidden className="mr-2 h-4 w-4" /> Keluar
           </Button>
-          <p className="mt-3 px-1 text-[11px] text-stone-600">v1.0 · noindex · sesi 12 jam · satu DB dengan situs publik</p>
+          <p className="mt-3 px-1 text-[11px] text-stone-600">v1.3.0 · noindex · sesi 12 jam · satu DB dengan situs publik</p>
         </div>
       </aside>
 
@@ -354,12 +359,16 @@ export function AdminDashboard() {
               </SheetTitle>
               {navItems()}
               <div className="mt-4 space-y-2 border-t border-stone-800 pt-4">
-                <Button variant="outline" size="sm" onClick={seed} disabled={seedBusy} className="w-full justify-start border-stone-700 text-stone-300">
-                  <Database aria-hidden className="mr-2 h-4 w-4" /> Isi Data Demo
-                </Button>
-                <Button variant="outline" size="sm" onClick={purgeDemo} disabled={seedBusy} className="w-full justify-start border-stone-700 text-stone-400">
-                  <Trash2 aria-hidden className="mr-2 h-4 w-4" /> Hapus Demo
-                </Button>
+                {canSeed && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={seed} disabled={seedBusy} className="w-full justify-start border-stone-700 text-stone-300">
+                      <Database aria-hidden className="mr-2 h-4 w-4" /> Isi Data Demo
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={purgeDemo} disabled={seedBusy} className="w-full justify-start border-stone-700 text-stone-400">
+                      <Trash2 aria-hidden className="mr-2 h-4 w-4" /> Hapus Demo
+                    </Button>
+                  </>
+                )}
                 <Button variant="ghost" size="sm" onClick={logout} className="w-full justify-start text-stone-500">
                   <LogOut aria-hidden className="mr-2 h-4 w-4" /> Keluar
                 </Button>

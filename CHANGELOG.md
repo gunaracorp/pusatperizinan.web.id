@@ -6,6 +6,27 @@ Versioning: [SemVer 2.0.0](https://semver.org/lang/id/) · Tanggal: WIB (Asia/Ja
 Ritme: **1 task = 1 nomor versi**. Rekam jejak tugas 1:1: [WORKLOG.md](./WORKLOG.md).
 Riwayat platform bersama (situs publik pusatperizinan.com): [CHANGELOG repo saudara](https://github.com/gunaracorp/pusatperizinan/blob/main/CHANGELOG.md).
 
+## 🔐 [1.3.0] — 2026-12-14 — "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati" (Task 78)
+
+Eksekusi **P5 tingkat lanjut** dari rencana arsitektur hasil audit (sisa fase kode yang ditunda di Task 77 agar rilis tetap sempit): semua endpoint tulis dashboard ber-gate role server-side, dan jalur login legacy password-tunggal dihapus total.
+
+### 🔒 Security — P5 tingkat lanjut (fase terakhir rencana audit)
+- **Semua endpoint tulis kini ber-gate `hasRole` server-side** (17 endpoint / 23 method tulis yang sebelumnya hanya cek "sudah login"): PATCH `consultations`, `orders`, `service-categories`, `editorial`, `collections`, `notifications`, `checks`, `leads`, `services/[id]`, `refunds/[id]`; POST `orders/events`, `services`, `service-categories`, `editorial`, `posts`, `notifications`, `signatures`, `refunds`, `seed`; PUT `posts/[id]`; DELETE `services/[id]`, `posts/[id]`, `seed` — dulu role APA PUN (EDITOR, SEO, KARYAWAN) bisa mengubah status pesanan, memutus refund, menghapus layanan/artikel, dan menyentuh pengaturan notifikasi asal punya cookie valid; kini ditolak **403** dengan pesan role eksplisit. Bersama `mo` (Task 75) dan `users` (OWNER) yang sudah ber-gate, cakupan seluruhnya **19 endpoint / 27 method tulis — tanpa kecuali**.
+- **Matriks role mengikuti NAV UI** (`dashboard.tsx`) supaya gate server = desain layar: Pesanan/Refund/Tanda-tangan `OWNER/ADMIN/MANAGER` · Konten/Blog/Editorial `OWNER/ADMIN/EDITOR/SEO` · Layanan/Kategori `OWNER/ADMIN/EDITOR/CATALOG` · Leads/Konsultasi `+KARYAWAN` · AI Checker `OWNER/ADMIN/KARYAWAN` · Database `OWNER/ADMIN/MANAGER/CATALOG` · Notifikasi & alat data demo `OWNER/ADMIN` · Pengguna tetap `OWNER`. Endpoint baca (GET) tetap cukup sesi aktif.
+- **Jalur login legacy `ADMIN_PASSWORD` DIHAPUS total**: fungsi `adminPassword()`, cabang token legacy (`expiry.hmac` → role ADMIN), dan fallback `{password}` tanpa username di `POST /api/admin/auth` — login kini **wajib username** akun RBAC (400 bila kosong). Cookie sesi format lama otomatis gugur di `verifyToken` (dihapus bersama `verifyTokenLegacyHmac`) → pemegangnya diminta login ulang dengan akun masing-masing; setiap aksi kini terikat identitas + audit trail.
+- **UI konsisten dengan server**: form login menonaktifkan tombol Masuk sampai username & password terisi (`login.tsx`); tombol "Isi/Hapus Data Demo" disembunyikan untuk role non-OWNER/ADMIN (`dashboard.tsx` — server tetap menolak 403 sebagai jaring pengaman); footer sidebar versi diperbarui (v1.3.0).
+
+### 🔧 Fixed — konsistensi QA & dokumentasi
+- **CI & skrip smoke pindah ke login RBAC** (dulu bergantung jalur legacy yang dihapus — pasti merah): `verify-followup.ts`, `verify-recovery.ts`, `scripts/seo/test-onpublish-hook.mjs` kini login `{username, password}`; workflow CI diberi `ADMIN_USERNAME: admin` + `ADMIN_SEED_PASSWORDS: {"admin":"ci-only-not-a-production-secret"}` agar seed 6 akun saat tabel kosong memakai password yang dikenal smoke. `ADMIN_PASSWORD` berubah makna: **password akun RBAC**, bukan lagi bypass.
+- Dokumentasi env disinkron: `.env.example` (+`ADMIN_USERNAME`, +`ADMIN_SEED_PASSWORDS`, makna `ADMIN_PASSWORD` baru), README §05 (guard role total + login wajib username) & tabel variabel, runbook `PRISMA-POSTGRES-GRATIS.md` + `HOSTINGER-NODEJS-DEPLOY.md` + `remote-setup.sh` + `ensure-pg.sh`.
+- Versi sinkron 6 titik: `version.ts` (APP_VERSION 1.3.0 + entri rilis Task 78) · `package.json` 1.3.0 · `scripts/ver.json` mirror (4 rilis dashboard) · CHANGELOG (entri ini) · WORKLOG Task 78 · STATE.md.
+
+### 📊 Stats
+- Nol URL publik berubah (dashboard tetap noindex) · Model data: 30 (tetap) · Dependensi baru: 0 · Method tulis ber-gate role: **27/27** (dulu 4/27 — hanya `mo` + `users`).
+
+### 🧪 QA
+- `tsc --noEmit` 0 error · `eslint .` 0 temuan · semua handler GET yang bergantung `guard()` lama dipindah ke pola `session()` (nol referensi yatim — diverifikasi grep) · ver.json mirror version.ts.
+
 ## 🔗 [1.2.0] — 2026-12-14 — "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial" (Task 77)
 
 Eksekusi rencana optimasi hasil AUDIT ARSITEKTUR yang disetujui owner — sisi dashboard: menutup rantai konten yang belum lengkap (blog), memperbaiki pengirim webhook yang diam, dan menghapus kredensial ter-commit dari repo.

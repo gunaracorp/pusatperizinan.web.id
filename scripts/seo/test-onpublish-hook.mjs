@@ -29,8 +29,11 @@ async function api(method, path, body) {
 const slug = `uji-auto-ping-${Date.now()}`;
 const title = "Uji Auto-Ping SEO (hapus otomatis)";
 
-// 1. login
-const login = await api("POST", "/api/admin/auth", { password: env.ADMIN_PASSWORD });
+// 1. login (Task 78: jalur legacy password-tunggal dihapus — wajib username)
+const login = await api("POST", "/api/admin/auth", {
+  username: env.ADMIN_USERNAME || "admin",
+  password: env.ADMIN_PASSWORD,
+});
 console.log("1. login:", login.status, login.json?.success === true ? "OK" : JSON.stringify(login.json));
 if (login.status !== 200) process.exit(1);
 

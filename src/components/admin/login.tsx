@@ -9,6 +9,9 @@ import { ShieldCheck, Loader2, KeyRound, User2 } from "lucide-react";
 
 // ============================================================
 // Gerbang login Mission Control — minimalis, aman, cepat
+// Task 78 (v1.3.0): username WAJIB di server (jalur password
+// tunggal legacy ADMIN_PASSWORD sudah dihapus) — tombol masuk
+// juga nonaktif sampai username & password terisi.
 // ============================================================
 
 export function AdminLogin() {
@@ -26,7 +29,7 @@ export function AdminLogin() {
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(username ? { username, password } : { password }),
+        body: JSON.stringify({ username: username.trim().toLowerCase(), password }),
       });
       const json = await res.json();
       if (!json.success) {
@@ -76,6 +79,7 @@ export function AdminLogin() {
                 placeholder="username atau email"
                 className="min-h-[44px] border-stone-700 bg-stone-950/80 pl-10 text-stone-100 placeholder:text-stone-600 focus-visible:ring-emerald-500/40"
                 autoComplete="username"
+                required
               />
             </div>
           </div>
@@ -106,7 +110,7 @@ export function AdminLogin() {
 
           <Button
             type="submit"
-            disabled={loading || password.length === 0}
+            disabled={loading || password.length === 0 || username.trim().length === 0}
             className="mt-5 min-h-[44px] w-full bg-emerald-500 font-semibold text-stone-950 hover:bg-emerald-400"
           >
             {loading ? (

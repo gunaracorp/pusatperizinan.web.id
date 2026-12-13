@@ -301,9 +301,9 @@ sequenceDiagram
 | Re-check live | `verifyToken` membaca `AdminUser.isActive` **setiap request** — akun dinonaktifkan langsung gugur |
 | Perbandingan | `crypto.timingSafeEqual` untuk HMAC & password (tahan-timing) |
 | Throttle login | `login-throttle.ts` (v1.1.0) — sliding window per IP+username, 5 gagal/10 menit → kunci 10 menit, HTTP 429 + `Retry-After`, GC bucket anti-bocor memori |
-| Guard role | `hasRole()` + guard server-side per route — penulisan MO/users: `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER` |
+| Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER` |
 | Seed otomatis | `ensureAdminUsersSeeded()` idempoten — mengisi 6 akun default bila tabel kosong (dipanggil saat login pertama; bootstrap tanpa terminal) |
-| Fallback transisi | `{password}` saja memakai env `ADMIN_PASSWORD` → role ADMIN (jalur legacy; kosongkan di produksi setelah RBAC aktif) |
+| Login | **WAJIB username akun RBAC** sejak v1.3.0 (Task 78) — jalur legacy `{password}` saja (env `ADMIN_PASSWORD` → role ADMIN) **DIHAPUS total** dari server + UI; cookie sesi format lama otomatis gugur |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
 
 ### 6 akun default — TANPA password di repo (v1.2.0, Task 77/P5)
@@ -698,7 +698,9 @@ Salin `.env.example` → `.env`, isi nilai. **Nilai nyata hanya di env runtime �
 |---|---|---|---|
 | **Database** | `DATABASE_URL` | ✅ WAJIB | koneksi PostgreSQL — **HARUS identik** dengan repo saudara (satu database); `sslmode=require` di produksi |
 | **Auth** | `ADMIN_SECRET` | ✅ WAJIB | kunci HMAC token sesi — ≥ 32 karakter acak; tanpa ini produksi menolak login |
-| **Auth** | `ADMIN_PASSWORD` | opsional | jalur transisi legacy (password tunggal → role ADMIN); **kosongkan di produksi** setelah RBAC aktif |
+| **Auth** | `ADMIN_USERNAME` | opsional | username akun RBAC utk skrip smoke QA (default `admin`) — bukan jalur bypass; login selalu lewat akun |
+| **Auth** | `ADMIN_PASSWORD` | opsional | password AKUN RBAC yang dipakai skrip smoke QA (verify-followup/verify-recovery) — sejak v1.3.0 BUKAN lagi jalur bypass login |
+| **Auth** | `ADMIN_SEED_PASSWORDS` | opsional | JSON per akun `{"admin":"..."}` — dipakai seed 6 akun default SAAT tabel kosong (Task 77) |
 | **Sinkron** | `PUSATPERIZINAN_ORIGIN` | ✅ WAJIB | origin situs publik, tujuan webhook revalidate (default `https://pusatperizinan.com`) |
 | **Sinkron** | `REVALIDATE_SECRET` | ✅ WAJIB | Bearer webhook — **harus sama** dengan repo saudara; kosong = webhook ditolak 501 di sana |
 | **Sinkron** | `INDEXNOW_KEY` | opsional | kunci IndexNow Bing/Yandex untuk ping URL situs publik saat konten terbit |

@@ -30,6 +30,11 @@ jobs:
     env:
       DATABASE_URL: "postgresql://pp_test:pp_test_only@127.0.0.1:5432/pusatperizinan_test"
       ADMIN_PASSWORD: ci-only-not-a-production-secret
+      # Task 78 (v1.3.0): login smoke kini lewat akun RBAC (jalur legacy
+      # password-tunggal dihapus). Seed 6 akun saat tabel kosong memakai
+      # password ini agar smoke login sebagai akun "admin" selalu sukses.
+      ADMIN_USERNAME: admin
+      ADMIN_SEED_PASSWORDS: '{"admin":"ci-only-not-a-production-secret"}'
       ADMIN_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
       CRON_SECRET: ci-only-cron-secret-0123456789abcdef0123456789
       PAYMENT_DEMO_MODE: "false"

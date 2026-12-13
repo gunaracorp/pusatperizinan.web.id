@@ -2,6 +2,7 @@ import { db } from "../src/lib/db";
 
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:3000";
 const password = process.env.ADMIN_PASSWORD;
+const username = process.env.ADMIN_USERNAME || "admin";
 if (!password) throw new Error("ADMIN_PASSWORD wajib diset untuk follow-up smoke test.");
 
 const stamp = `followup-prisma8-${Date.now()}`;
@@ -27,7 +28,9 @@ async function main() {
     const login = await fetch(`${baseUrl}/api/admin/auth`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ password }),
+      // Task 78 (v1.3.0): jalur legacy password-tunggal dihapus — login
+      // kini WAJIB username akun RBAC (password akun = ADMIN_PASSWORD).
+      body: JSON.stringify({ username, password }),
     });
     const rawCookie = login.headers.get("set-cookie") || "";
     const cookie = rawCookie.split(";")[0];
