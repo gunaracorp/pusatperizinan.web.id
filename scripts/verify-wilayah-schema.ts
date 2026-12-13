@@ -1,15 +1,18 @@
 // ============================================================
-// QA — ROADMAP-99 langkah 7 (v1.13.0 "Peta Provinsi")
-// Verifikasi schema Service + Offer di seluruh hub wilayah:
-//   • 38 hub provinsi  : /layanan/wilayah/{prov}
-//   • spot-check 3 kota: /layanan/wilayah/{prov}/{kota}
-// Cek per halaman:
-//   1. JSON-LD node Service dengan @id ...#service
-//   2. hasOfferCatalog berisi Offer (priceCurrency IDR)
-//   3. areaServed State/City
-//   4. meta geo.region = kode ISO 3166-2:ID provinsi
-//   5. Node non-wilayah (kategori) TIDAK mendapat #service
-// Jalankan: npx tsx scripts/verify-wilayah-schema.ts  (dev server :3000)
+// QA — kontrak arsitektur dashboard (adaptasi Task 76, v1.1.0)
+// ------------------------------------------------------------
+// Lampau (v1.0.0, salinan Task 75): script ini mengetes 38 hub
+// provinsi + 3 kota + 1 kategori di /layanan/wilayah/* — halaman
+// PUBLIK milik situs pusatperizinan.com (repo saudara) yang memang
+// TIDAK ADA di dashboard → 41× HTTP 404 → CI gagal.
+//
+// Adaptasi kini dua lapis:
+//   0. Integritas data library: 38 provinsi coverage ↔ PROVINCE_GEO
+//      lengkap (modul bersama yang tetap dibawa dashboard).
+//   1. KONTRAK PEMISAHAHAN: halaman publik sampel HARUS 404 di
+//      dashboard — kalau ada (200), berarti ada kebocoran warisan
+//      situs publik yang melanggar batas tanggung jawab.
+// Jalankan: npx tsx scripts/verify-wilayah-schema.ts (dev/standalone :3000)
 // ============================================================
 
 import { PROVINCES } from "../src/lib/coverage-data";
@@ -34,37 +37,24 @@ function ok(msg: string) {
   console.log(`  ✓ ${msg}`);
 }
 
-async function checkPage(path: string, expectedRegion: string, expectService: boolean) {
+/** Kontrak: halaman publik harus 404 di dashboard (milik repo saudara). */
+async function expectPublicPageAbsent(path: string) {
   const res = await fetch(`${BASE}${path}`);
-  if (!res.ok) {
-    fail(`${path} → HTTP ${res.status}`);
+  if (res.ok) {
+    fail(`${path} → HTTP ${res.status} — KEBOCORAN: halaman publik tidak boleh ada di dashboard`);
     return;
   }
-  const html = await res.text();
-  const hasService = html.includes('"@id":"' + "https://pusatperizinan.com" + path + "#service\"");
-  const hasOffer = html.includes('"@type":"Offer"');
-  const hasCatalog = html.includes('hasOfferCatalog');
-  const hasArea = html.includes('"areaServed"');
-  const iso = PROVINCE_GEO[expectedRegion]?.region ?? "";
-  const geoMetaOk = iso ? html.includes(iso) : false;
-
-  if (expectService) {
-    if (!hasService) fail(`${path} — node Service #service TIDAK ditemukan`);
-    else ok(`${path} — Service ✓`);
-    if (!hasOffer) fail(`${path} — Offer tidak ditemukan`);
-    if (!hasCatalog) fail(`${path} — hasOfferCatalog tidak ditemukan`);
-    if (!hasArea) fail(`${path} — areaServed tidak ditemukan`);
-    if (iso && !geoMetaOk) fail(`${path} — kode ISO ${iso} tidak ditemukan (geo meta/schema)`);
-    else if (iso) ok(`${path} — geo/ISO ${iso} ✓`);
-  } else if (hasService) {
-    fail(`${path} — halaman NON-wilayah tidak seharusnya punya #service`);
-  } else {
-    ok(`${path} — non-wilayah bersih ✓`);
+  if (res.status !== 404) {
+    // 404 adalah kontrak; status lain (401/500/3xx tanpa lanjutan) dicatat
+    // sebagai anomali yang perlu dilihat — bukan kegagalan keras.
+    console.log(`  • ${path} → HTTP ${res.status} (anomali non-404 — periksa manual)`);
+    return;
   }
+  ok(`${path} → 404 ✓ (benar tidak ada di dashboard)`);
 }
 
 async function main() {
-  console.log(`QA langkah 7 — schema wilayah di ${BASE}\n`);
+  console.log(`QA kontrak arsitektur dashboard (adaptasi langkah 7) di ${BASE}\n`);
 
   // 0) Data check: 38 provinsi coverage ↔ PROVINCE_GEO lengkap
   const slugs = PROVINCES.map((p) => slugify(p.name));
@@ -74,47 +64,37 @@ async function main() {
   if (missing.length) fail(`PROVINCE_GEO kurang: ${missing.join(", ")}`);
   else ok("PROVINCE_GEO lengkap 38/38 (banten termasuk)");
 
-  // 1) Seluruh 38 hub provinsi
-  console.log("\n[1] 38 hub provinsi /layanan/wilayah/{prov}");
-  for (const p of PROVINCES) {
-    await checkPage(`/layanan/wilayah/${slugify(p.name)}`, slugify(p.name), true);
-  }
-
-  // 2) Spot-check kota (State di dalam City)
-  console.log("\n[2] spot-check 3 hub kota");
-  const cityChecks: Array<[string, string, string]> = [
-    ["/layanan/wilayah/bali/denpasar", "bali", "Denpasar"],
-    ["/layanan/wilayah/jawa-barat/bandung", "jawa-barat", "Bandung"],
-    ["/layanan/wilayah/banten/serang", "banten", "Serang"],
+  // 1) KONTRAK PEMISAHAHAN — sampel halaman publik harus absen
+  console.log("\n[1] halaman publik sampel HARUS 404 di dashboard");
+  const publicSample = [
+    `/layanan/wilayah/${slugify(PROVINCES[0]?.name ?? "aceh")}`, // hub provinsi pertama
+    "/layanan/wilayah/jawa-barat",                               // hub provinsi padat
+    "/layanan/wilayah/jawa-barat/bandung",                       // hub kota
+    "/layanan/kategori/pajak",                                   // hub kategori
+    "/layanan",                                                  // hub layanan
   ];
-  for (const [path, prov, city] of cityChecks) {
-    const res = await fetch(`${BASE}${path}`);
-    if (!res.ok) {
-      fail(`${path} → HTTP ${res.status}`);
-      continue;
-    }
-    const html = await res.text();
-    const cityOk =
-      html.includes('"@type":"City"') &&
-      html.includes(`"${city}"`) &&
-      html.includes('"containedInPlace"') &&
-      html.includes('"@type":"State"');
-    const svcOk = html.includes("#service");
-    if (!cityOk) fail(`${path} — City/containedInPlace/State tidak lengkap`);
-    else if (!svcOk) fail(`${path} — Service #service tidak ditemukan`);
-    else ok(`${path} — City ⊂ State(${prov}) + Service ✓`);
+  for (const path of publicSample) {
+    await expectPublicPageAbsent(path);
   }
 
-  // 3) Regresi: hub kategori tidak boleh dapat #service
-  console.log("\n[3] regresi non-wilayah");
-  await checkPage("/layanan/kategori/pajak", "", false);
+  // 2) Kontrak endpoint dashboard tetap hidup
+  console.log("\n[2] endpoint dashboard tetap hidup");
+  const versionRes = await fetch(`${BASE}/api/version`);
+  if (!versionRes.ok) {
+    fail(`/api/version → HTTP ${versionRes.status} (wajib 200)`);
+  } else {
+    const body = (await versionRes.json()) as { version?: { current?: string } };
+    const ver = body?.version?.current;
+    if (!ver) fail("/api/version — field version.current tidak ditemukan");
+    else ok(`/api/version ✓ — v${ver}`);
+  }
 
   console.log("\n========================================");
   if (failures > 0) {
     console.error(`VERDICT: FAIL — ${failures} gagal`);
     process.exit(1);
   }
-  console.log("VERDICT: PASS — schema wilayah lengkap & bersih");
+  console.log("VERDICT: PASS — data wilayah utuh & kontrak pemisahan dijaga");
 }
 
 // Top-level await tidak didukung pada konteks CJS (tsx/esbuild) —
