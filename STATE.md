@@ -19,7 +19,7 @@
 - ✅ **I-03**: publish/unpublish/hapus blog → webhook revalidate situs publik (dulu hanya IndexNow — cache /blog/<slug> basi sampai ISR 300 s).
 - ✅ **I-04**: site-sync batching chunk 50 (dulu slice(0,50) membuang path 51+ diam) + kegagalan/secret-kosong dicatat warn (dulu ditelan).
 - ✅ **I-01/P5**: 6 password default dihapus dari kode+README — bootstrap env ADMIN_SEED_PASSWORDS atau acak kripto [ADMIN-SEED] ke log; akun DB lama tak terpengaruh.
-- ✅ **P0/P6**: lockfile di-commit; CI hash-gate contract.prisma dua arah (hash 299751c7... identik publik); YAML pull_request.branches diperbaiki.
+- ✅ **P0/P6**: lockfile di-commit; CI hash-gate contract.prisma dua arah (hash 299751c7... identik publik); YAML pull_request.branches diperbaiki; CI kedua repo SUCCESS.
 - ⏳ Owner: ROTASI 6 password lama via menu Pengguna (dulu ter-commit = terkatahui publik); set REVALIDATE_SECRET sama dengan repo publik bila belum.
 
 ### Riwayat v1.1.0 (2026-12-13 — Task 76)

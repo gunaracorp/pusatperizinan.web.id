@@ -50,7 +50,8 @@ Work Log:
 - P6 CONTRACT: sinkron 1:1 dengan publik (hash 299751c7... sama di kedua repo); CI workflow + step "Cross-repo contract hash gate" (bandingkan sha256 vs repo kanonik publik; beda = gagal) + fix YAML pull_request.branches rusak ("ain]" → "[main]")
 - P0 LOCKFILE: .gitignore tidak lagi menolak package-lock.json — lockfile riil ikut commit (build Vercel/CI reproducible)
 - VERSIONING 6 titik sinkron v1.2.0 "Sinkron Penuh": version.ts (APP_VERSION, RELEASE_NAME, RELEASE_DATE 2026-12-14, +entri Task 77) · package.json 1.2.0 · scripts/ver.json (current 1.2.0, history +entri, total 3) · CHANGELOG seksi [1.2.0] · WORKLOG (entri ini) · STATE.md
-- QA BUKTI: tsc --noEmit 0 error full project · eslint . 0 temuan · npm install + prisma contract emit OK (30 model) · ver.json mirror version.ts
+- QA BUKTI: tsc --noEmit 0 error full project · eslint . 0 temuan · npm install + prisma contract emit OK (30 model) · ver.json mirror version.ts · CI GitHub Actions SUCCESS (hash gate kontrak dua arah lolos — kontrak identik kedua repo) · hasil terukur CI repo publik (pasangan): 4.633 halaman diprerender & .next 14,7 GB (dulu ±13.700 hal / 25-29 GB) — situs publik berjalan ringan, webhook blog siap mengonsumsinya
+- fix lanjutan: nama step CI hash gate dikutip (dulu 'kanonik: repo' di nama step memecah parse YAML — workflow invalid tanpa job; ditemukan via runs API jobs=0)
 
 Stage Summary:
 - v1.2.0 — Mission Control menutup rantai konten penuh: edit blog di dashboard kini tampil instan di situs publik (webhook + batch 50), pengirim webhook bicara (warn di log, bukan diam), nol kredensial di repo (bootstrap env/log), kontrak database ber-gate hash dua arah, build reproducible via lockfile. Owner WAJIB: (1) set ADMIN_SEED_PASSWORDS baru ATAU catat password [ADMIN-SEED] dari log bila meng-bootstrap akun baru, (2) ROTASI 6 password lama di menu Pengguna (dulu ter-commit — dianggap terkatahui publik), (3) revoke token GitHub dari percakapan.
