@@ -1,6 +1,11 @@
 import { db } from "@/lib/db";
 import { getEffectiveSettings, sendTelegram, sendWhatsapp } from "./notify";
 import { absUrl } from "./site";
+import { normalizeWaDigits, messageBrand, SWEEP_BATCH } from "./wa-utils";
+
+// Task 76 (v1.1.0): utilitas bersama kini SATU definisi di ./wa-utils
+// (anti-duplikasi dengan followup.ts) — re-export agar import lama tetap hidup.
+export { normalizeWaDigits, SWEEP_BATCH };
 
 // ============================================================
 // PUSATPERIZINAN.COM — MESIN PEMULIHAN CHECKOUT TERBENGKALAI
@@ -49,7 +54,6 @@ export const RECOVERY_STEPS: RecoveryStep[] = [
 /** Order lebih tua dari ini (masih PENDING) tidak lagi dikejar. */
 export const MAX_AGE_HOURS = 72;
 /** Batas order yang diproses per sweep (aman utk gateway + rate limit). */
-export const SWEEP_BATCH = 50;
 
 export interface OrderLite {
   id: string;
@@ -63,20 +67,12 @@ export interface OrderLite {
   createdAt: Date;
 }
 
-export function normalizeWaDigits(wa: string): string {
-  const d = (wa || "").replace(/[^0-9]/g, "");
-  if (d.startsWith("62")) return d;
-  if (d.startsWith("0")) return "62" + d.slice(1);
-  if (d.startsWith("8")) return "62" + d;
-  return d;
-}
-
 // ------------------------------------------------------------
 // TEMPLATE PESAN — 3 langkah, nada membantu (bukan menekan)
 // ------------------------------------------------------------
 
 function brand(): string {
-  return "PusatPerizinan.com";
+  return messageBrand(); // Task 76: satu sumber di ./wa-utils
 }
 
 export function paymentUrl(orderNo: string): string {

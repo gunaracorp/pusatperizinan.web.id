@@ -5,12 +5,15 @@ import {
   ADMIN_COOKIE, adminPassword, createToken, verifyToken,
   ensureAdminUsersSeeded, verifyPassword, type AdminSession,
 } from "@/lib/admin-auth";
+import { loginThrottleCheck, loginThrottleFail, loginThrottleSuccess } from "@/lib/login-throttle";
 
 // ============================================================
 // PUSATPERIZINAN.WEB.ID — POST /api/admin/auth (Task 75, RBAC)
 // Login multi-user (username/email + password, tabel AdminUser,
 // scrypt) — 6 akun default di-seed otomatis saat login pertama.
 // Fallback transisi: {password} saja memakai ADMIN_PASSWORD lama.
+// Task 76 (v1.1.0): + throttle brute-force per IP+username
+// (5 kegagalan dalam 10 menit → kunci 10 menit, respons 429).
 // GET  — info sesi (untuk dashboard menampilkan nama & role)
 // DELETE — logout
 // ============================================================
@@ -31,6 +34,15 @@ export async function POST(req: NextRequest) {
 
     if (!password) {
       return NextResponse.json({ success: false, error: "Password wajib diisi." }, { status: 400 });
+    }
+
+    // Task 76 (v1.1.0): gerbang anti-brute-force sebelum menyentuh DB
+    const throttle = loginThrottleCheck(req, username);
+    if (!throttle.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${throttle.retryAfterSeconds} detik.` },
+        { status: 429, headers: { "Retry-After": String(throttle.retryAfterSeconds) } }
+      );
     }
 
     let session: AdminSession | null = null;
@@ -56,9 +68,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (!session) {
+      loginThrottleFail(req, username); // Task 76: catat kegagalan
       return NextResponse.json({ success: false, error: "Username atau password salah." }, { status: 401 });
     }
 
+    loginThrottleSuccess(req, username); // Task 76: login sukses → reset riwayat
     const { token, maxAge } = createToken(session);
     const res = NextResponse.json({ success: true, data: { authed: true, name: session.name, role: session.role } });
     res.cookies.set(ADMIN_COOKIE, token, { ...COOKIE_OPTS, maxAge });

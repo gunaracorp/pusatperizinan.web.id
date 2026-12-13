@@ -1,5 +1,10 @@
 import { db } from "@/lib/db";
 import { getEffectiveSettings, sendTelegram, sendWhatsapp } from "./notify";
+import { normalizeWaDigits, messageBrand, SWEEP_BATCH } from "./wa-utils";
+
+// Task 76 (v1.1.0): utilitas bersama kini SATU definisi di ./wa-utils
+// (anti-duplikasi dengan recovery.ts) — re-export agar import lama tetap hidup.
+export { normalizeWaDigits, SWEEP_BATCH };
 
 // ============================================================
 // PUSATPERIZINAN.COM — MESIN FOLLOW-UP OTOMATIS LEAD (langkah 6 ROADMAP-99)
@@ -41,7 +46,6 @@ export const FOLLOWUP_STEPS: FollowUpStep[] = [
 /** Lead lebih tua dari ini tidak lagi dikejar (hormati prospek dingin). */
 export const MAX_AGE_DAYS = 30;
 /** Batas lead yang diproses per sweep (aman utk gateway + rate limit). */
-export const SWEEP_BATCH = 50;
 
 export interface LeadLite {
   id: string;
@@ -54,21 +58,12 @@ export interface LeadLite {
   createdAt: Date;
 }
 
-/** 62xxx → kirim gateway aman. Sumber: form/seed bisa 08xx / 8xx / 62xxx. */
-export function normalizeWaDigits(wa: string): string {
-  const d = (wa || "").replace(/[^0-9]/g, "");
-  if (d.startsWith("62")) return d;
-  if (d.startsWith("0")) return "62" + d.slice(1);
-  if (d.startsWith("8")) return "62" + d;
-  return d;
-}
-
 // ------------------------------------------------------------
 // TEMPLATE PESAN — 3 langkah, nada naik bertahap, berakhir sopan
 // ------------------------------------------------------------
 
 function brand(): string {
-  return "PusatPerizinan.com";
+  return messageBrand(); // Task 76: satu sumber di ./wa-utils
 }
 
 /** Pesan untuk LEAD per step (dipakai lane lead + prefill 1-klik admin). */

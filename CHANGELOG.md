@@ -1,7 +1,35 @@
 # CHANGELOG — pusatperizinan.web.id
 
-## [1.0.0] — 2026-12-13 — "Mission Control Terpisah" (Task 75)
+Semua perubahan penting aplikasi **Mission Control Dashboard** (pusatperizinan.web.id)
+didokumentasikan di file ini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/id/1.1.0/) ·
+Versioning: [SemVer 2.0.0](https://semver.org/lang/id/) · Tanggal: WIB (Asia/Jakarta) ·
+Ritme: **1 task = 1 nomor versi**. Rekam jejak tugas 1:1: [WORKLOG.md](./WORKLOG.md).
+Riwayat platform bersama (situs publik pusatperizinan.com): [CHANGELOG repo saudara](https://github.com/gunaracorp/pusatperizinan/blob/main/CHANGELOG.md).
+
+## 🛡️ [1.1.0] — 2026-12-13 — "Perisai Mission Control — Hardening Keamanan & Sinkronisasi" (Task 76)
+
+### 🔒 Security
+- **FIX KRITIS — gate login `/admin` mati** (`src/app/admin/page.tsx`): `verifyToken` async tidak di-await → nilai balik berupa Promise yang selalu truthy → dashboard ter-serve ke **semua pengunjung anonim** dan client terjebak reload loop tak berujung (fetch `/api/admin/auth` gagal → `window.location.reload()`). Kini `await` + komentar penjelas.
+- **FIX KRITIS — 2 endpoint bocor PII tanpa auth**: `GET /api/admin/followup` dan `GET /api/admin/recovery` memakai pola `!verifyToken(...)` tanpa await (guard selalu lolos) → antrean berisi nama lead, nomor WhatsApp, nilai estimasi kontrak, dan link pembayaran bisa ditarik siapa pun. Kini 401 untuk anonim.
+- **Throttle login anti-brute-force** (`src/lib/login-throttle.ts` baru): 5 kegagalan per kombinasi IP+username dalam jendela 10 menit → kunci 10 menit (HTTP 429 + `Retry-After`); login sukses membersihkan riwayat; GC bucket anti-bocor memori. Klaim README "login rate terbatas" kini didukung kode.
+
+### 🛠️ Fixed
+- **Scheduler follow-up/recovery dihapus dari dashboard** (`src/instrumentation.ts`): dulu `startFollowUpScheduler()` ikut terbawa dari situs publik dan menyala tiap 15 menit (default `FOLLOWUP_SWEEP_MINUTES`) pada **database yang sama** dengan situs publik — dua sweep bersamaan berisiko dobel-kirim pesan WA/Telegram ke lead (log idempotensi ditulis setelah kirim). Antrean tetap terlihat read-only via API admin.
+- **`next.config.ts` dibersihkan dari warisan situs publik**: rewrite `/sitemap.xml → /api/sitemap-index` (route tidak ada di app ini → 404 permanen) dan 12 redirect `/lowongan-kerja/*` ke halaman yang tidak ada dihapus.
+- **Inkonsistensi versi ditutup total**: `scripts/ver.json` warisan situs publik (1.43.0, 67 entri, prismaModels 29) diregenerasi untuk dashboard; `/api/version` `nextRelease` hardcode "v1.42.0" kini turunan konstanta `NEXT_RELEASE_NOTE`; `PLATFORM_STATS` kini statistik dashboard yang benar (12 tab, 17 register, 6 role, 24 API, 30 model) + komponen warisan landing tetap ter-serve angka platform yang konsisten.
+- **Komentar kontrak prisma dikoreksi**: daftar role `AdminUser` (menambah MANAGER & KARYAWAN) dan "19 register" → **17 register** `MoEntry`.
+
+### 🧹 Changed / Removed
+- Duplikasi kode disatukan: `normalizeWaDigits`, `brand`, `SWEEP_BATCH` kini satu definisi di `src/lib/wa-utils.ts` (dulu identik terduplikasi di `followup.ts` dan `recovery.ts` — perubahan satu sisi mudah lupa sisi lain).
+- 3 tests shell warisan dihapus (`tests/*.sh`): merujuk folder `.zscripts` yang tidak pernah ada di repo — gagal langsung 100%.
+- `.env.example` **baru**: 25+ variabel terdokumentasi per kategori (wajib / sinkronisasi lintas-app / scheduler / notifikasi / pembayaran / monitoring) — dulu tidak ada sama sekali.
+
+### 📊 Stats
+- Endpoint ter-guard auth: 21/21 (dulu 19/21) · Endpoint ber-rate-limit: 1 (login) · File env template: 0 → 1 · Duplikasi utilitas: 2 → 0 · tsc 0 error · eslint 0 temuan.
+
+## 🚀 [1.0.0] — 2026-12-13 — "Mission Control Terpisah" (Task 75)
+
 ### Added
 - Dashboard admin terpisah (RBAC 6 akun: CEO/ADMIN/MANAGER/EDITOR/SEO/KARYAWAN) dengan satu database bersama situs publik.
 - Master Operations: 17 register operasional (dari workbook owner) — CRUD + search + filter + CSV + audit trail.
-- Sinkron konten via webhook revalidate ke pusatperizinan.com.
+- CMS Layanan & Konten terpindah utuh dari situs publik; sinkron konten via webhook revalidate ke pusatperizinan.com.

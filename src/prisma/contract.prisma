@@ -436,7 +436,7 @@ model AdminUser {
   email        String    @unique
   name         String
   passwordHash String    // scrypt node:crypto + salt per-user: "scrypt$N$salt$hash"
-  role         String    @default("EDITOR") // OWNER | ADMIN | EDITOR | SEO | CATALOG
+  role         String    @default("EDITOR") // OWNER | ADMIN | MANAGER | EDITOR | SEO | CATALOG | KARYAWAN
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
@@ -620,7 +620,7 @@ model Redirect {
 
 // MoEntry: register Master Operations (Task 75, v1.44.0) — baris data
 // operasional bisnis dari workbook "PusatPerizinan_Master_Operations"
-// (19 register: klien, prospek, proyek, tugas, invoice, keuangan, refund,
+// (17 register: klien, prospek, proyek, tugas, invoice, keuangan, refund,
 // master harga, mitra, risiko, SOP, keluhan CAPA, follow-up, dll).
 // Kolom spesifik per register disimpan sebagai JSON terstruktur di `data`
 // (schema per register divalidasi di aplikasi — pola mandat PP Content OS).

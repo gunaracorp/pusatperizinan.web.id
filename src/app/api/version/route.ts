@@ -10,6 +10,7 @@ import {
   RELEASES,
   CURRENT_RELEASE,
   PLATFORM_STATS,
+  NEXT_RELEASE_NOTE,
   versionFullLabel,
   isSemVer,
 } from "@/lib/version";
@@ -47,7 +48,9 @@ export async function GET() {
       changelog: "/CHANGELOG.md",
       worklog: "/WORKLOG.md",
       roadmap: "/ROADMAP-99.md",
-      nextRelease: "v1.42.0 (Unreleased — antrean ROADMAP-99)",
+      // FIX Task 76 (v1.1.0): nextRelease kini TURUNAN konstanta
+      // version.ts — sebelumnya hardcode "v1.42.0" yang stale.
+      nextRelease: NEXT_RELEASE_NOTE,
     },
     releases: {
       total: RELEASES.length,

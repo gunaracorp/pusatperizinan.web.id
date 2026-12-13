@@ -14,3 +14,22 @@ Work Log:
 
 Stage Summary:
 - v1.0.0 — dashboard admin berdiri sendiri di pusatperizinan.web.id, satu database dengan situs publik, siap deploy.
+
+---
+Task ID: 76
+Agent: main (mode god tier max — mandat owner: fix semua bug di kedua repo, README web.id disetaraikan bahkan lebih lengkap dari README pusatperizinan.com, naikkan versi setiap update, worklog updates, super tutorial lengkap)
+Task: Perisai Mission Control — audit keamanan dashboard + perbaikan seluruh bug + sinkronisasi versi total (v1.1.0).
+
+Work Log:
+- AUDIT menyeluruh oleh 2 agent paralel (pemetaan 26 titik verifyToken, 24 API route, konfigurasi, env, kontrak prisma, tests, dokumen) + audit repo saudara — temuan: 2 gate auth mati, scheduler liar, config warisan, versi 3 sumber tak sinkron, tests mati, tanpa .env.example, duplikasi utilitas, komentar kontrak basi.
+- FIX KRITIS #1: src/app/admin/page.tsx — `verifyToken` async TIDAK di-await → Promise selalu truthy → gate login mati (dashboard ter-serve ke pengunjung anonim) + client dashboard.tsx terjebak reload loop tak berujung. Kini `await verifyToken(...)`.
+- FIX KRITIS #2: src/app/api/admin/followup/route.ts:13 & api/admin/recovery/route.ts:14 pola `!verifyToken(...)` tanpa await → guard selalu lolos → antrean PII (nama lead, WhatsApp, nilai kontrak, link pembayaran; orderNo, kontak customer, nominal) bisa ditarik ANONIM. Kini `!(await verifyToken(...))` → 401.
+- HARDENING: src/lib/login-throttle.ts baru (rate limit login per IP+username, sliding window 10 menit, 5 gagal → kunci 10 menit, 429 + Retry-After, GC anti-bocor memori) — di-wire ke POST /api/admin/auth (cek sebelum DB, catat gagal, reset saat sukses). Klaim README lama "rate terbatas" kini nyata.
+- SCHEDULER: startFollowUpScheduler() DIHAPUS dari src/instrumentation.ts — dulu menyala tiap 15 menit (default FOLLOWUP_SWEEP_MINUTES) menyapu FollowUpLog/RecoveryLog pada DB BERSAMA situs publik → risiko dobel-kirim pesan WA/Telegram (log idempotensi ditulis SETELAH kirim). Antrean tetap terlihat read-only via API admin; sweep = monopoli situs publik.
+- CONFIG: next.config.ts — rewrite /sitemap.xml → /api/sitemap-index (route tidak ada → 404) dan 12 redirect /lowongan-kerja/* warisan situs publik dihapus; redirects() kini kosong.
+- VERSIONING: version.ts DIREWRITE untuk dashboard (APP_VERSION 1.1.0 "Perisai Mission Control — Hardening Keamanan & Sinkronisasi", RELEASES = riwayat dashboard sendiri 1.1.0 + 1.0.0 — 67 entri warisan situs publik tidak lagi mengacaukan identitas; PLATFORM_STATS kini statistik dashboard + angka platform konsisten utk komponen warisan; NEXT_RELEASE_NOTE anti-stale) · package.json 1.1.0 · scripts/ver.json REGENERASI (dulu warisan situs publik 1.43.0/67 entri/prismaModels 29) · /api/version nextRelease turunan konstanta (dulu hardcode "v1.42.0") · CHANGELOG v1.1.0 lengkap · STATE.md (§ identitas + seksi status Task 76) · README epik (banner animasi, 16+ seksi, mermaid, tutorial super lengkap).
+- HOUSEKEEPING: .env.example BARU (25+ variabel, 6 kategori — dulu nol dokumentasi env); 3 tests shell warisan dihapus (merujuk .zscripts yang tidak ada — gagal 100%); duplikasi normalizeWaDigits/brand/SWEEP_BATCH disatukan ke src/lib/wa-utils.ts (re-export menjaga import lama); komentar contract.prisma dikoreksi (role AdminUser + 17 register MoEntry).
+- QA BUKTI: prisma contract emit ✓ (30 model) · tsc --noEmit 0 error full project · eslint 0 temuan · 26 titik verifyToken seluruhnya di-await (grep terverifikasi) · ver.json mirror 1:1 version.ts.
+
+Stage Summary:
+- v1.1.0 — Mission Control berlapis perisai: gate login & 2 endpoint PII ditutup, login ber-throttle, scheduler liar dimatikan (anti dobel-kirim lintas-app), config bersih dari warisan, tiga sumber versi kini satu kebenaran (version.ts → ver.json → /api/version), env terdokumentasi penuh. Owner WAJIB: (1) revoke token GitHub yang dibagikan di percakapan, (2) set ADMIN_SECRET ≥ 32 karakter + REVALIDATE_SECRET sama dengan repo publik, (3) ganti 6 password default setelah login pertama.

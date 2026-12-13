@@ -11,7 +11,9 @@ import { getRecoveryQueue } from "@/lib/recovery";
 
 export async function GET() {
   const store = await cookies();
-  if (!verifyToken(store.get(ADMIN_COOKIE)?.value)) {
+  // FIX Task 76 (v1.1.0): verifyToken async wajib di-await — tanpa await
+  // guard selalu lolos (PII order bocor ke publik).
+  if (!(await verifyToken(store.get(ADMIN_COOKIE)?.value))) {
     return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
   try {
