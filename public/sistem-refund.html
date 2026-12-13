@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sistem Refund Terpadu pusatperizinan.com — formulir pengajuan, dashboard ACC, dan ketentuan lengkap. PT Top Konsultan Internasional.">
+<title>Sistem Refund Terpadu — pusatperizinan.com</title>
+<link rel="icon" type="image/png" href="/logo-icon.png">
+<style>
+:root{
+  --bg:#f6faf7;--bg2:#eef5f0;--card:#ffffff;--card2:#f2f9f4;--line:#dce6df;--acc:#00885a;--acc2:#006940;
+  --goldtx:#9a6200;--goldp:#f39f1d;--goldp2:#bb7400;--txt:#0c1711;--mut:#5a675f;
+  --ok:#00885a;--bad:#e7000b;--warn:#b45309;--info:#2563eb;--r:16px
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;
+  background:var(--bg);color:var(--txt);min-height:100vh;line-height:1.55}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 500px at 85% -10%,rgba(0,136,90,.08),transparent 60%),
+             radial-gradient(800px 500px at -10% 110%,rgba(243,159,29,.08),transparent 60%),
+             linear-gradient(180deg,#f6faf7 0%,#eef5f0 60%,#f6faf7 100%)}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(14px,4vw,28px)}
+/* ===== HEADER ===== */
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(253,254,251,.86);border-bottom:1px solid var(--line);box-shadow:0 1px 20px rgba(12,60,40,.05)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:clamp(34px,6vw,42px);height:clamp(34px,6vw,42px);flex:none;display:block;object-fit:contain;
+  filter:drop-shadow(0 3px 9px rgba(0,136,90,.28))}
+.brand h1{font-size:clamp(16px,2.8vw,19px);font-weight:800;letter-spacing:-.2px;color:var(--txt);line-height:1.15;white-space:nowrap}
+.brand h1 b{color:var(--acc)}
+.brand h1 i{color:var(--goldp2);font-style:normal}
+.brand small{display:block;color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.5px;margin-top:2px;white-space:nowrap}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:999px;border:1px solid var(--line);color:var(--mut);
+  font-size:13px;font-weight:600;cursor:pointer;background:transparent;transition:.2s}
+.tab:hover{color:var(--txt);border-color:rgba(0,136,90,.4)}
+.tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;border-color:transparent;
+  box-shadow:0 0 16px rgba(0,136,90,.35)}
+/* ===== LAYOUT ===== */
+main{padding:clamp(18px,4vw,34px) 0 60px}
+.view{display:none}.view.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:clamp(16px,3vw,24px);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(12,60,40,.06)}
+.card+.card{margin-top:16px}
+h2{font-size:clamp(20px,4vw,26px);margin-bottom:6px}
+h2 b{background:linear-gradient(90deg,var(--acc),#009966);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:14px;margin-bottom:18px}
+h3{font-size:16px;margin:0 0 12px;color:var(--acc)}
+/* ===== FORM ===== */
+.steps{display:flex;gap:6px;margin:0 0 18px;flex-wrap:wrap}
+.steps span{flex:1;min-width:110px;text-align:center;font-size:11.5px;font-weight:600;color:var(--mut);
+  padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);transition:.2s}
+.steps span.on{color:#ffffff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}
+.steps span.done{color:var(--acc);border-color:rgba(0,136,90,.5)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.frow .full{grid-column:1/-1}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:6px;letter-spacing:.3px}
+label i{color:var(--bad);font-style:normal}
+input,select,textarea{width:100%;padding:11px 13px;border-radius:11px;font-size:14px;font-family:inherit;
+  background:#fbfdfc;border:1px solid var(--line);color:var(--txt);outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(0,136,90,.15)}
+select option{background:#ffffff;color:var(--txt)}
+textarea{min-height:84px;resize:vertical}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:130px;padding:11px;border-radius:11px;font-weight:700;font-size:13.5px;
+  border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;transition:.2s;font-family:inherit}
+.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;border-color:transparent}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+.note{border-left:3px solid var(--acc);background:rgba(0,136,90,.07);padding:11px 14px;border-radius:0 10px 10px 0;font-size:13px;color:#0e4d33;margin:10px 0}
+.note.red{border-color:var(--bad);background:rgba(231,0,11,.06);color:#8f0d0d}
+.note.ok{border-color:var(--ok);background:rgba(0,136,90,.07);color:#0e4d33}
+.radio-opt{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);
+  border-radius:11px;margin-bottom:9px;cursor:pointer;font-size:13.5px;transition:.2s}
+.radio-opt:hover{border-color:rgba(0,136,90,.45)}
+.radio-opt input{width:auto;margin-top:3px;accent-color:var(--acc)}
+.radio-opt.on{border-color:var(--acc);background:rgba(0,136,90,.06)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;margin-bottom:9px}
+.chk input{width:auto;margin-top:3px;accent-color:var(--acc)}
+.wiznav{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{padding:12px 22px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none;
+  font-family:inherit;transition:.2s}
+.btn.gold{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#ffffff;box-shadow:0 0 16px rgba(0,136,90,.3)}
+.btn.gold:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.ghost:hover{border-color:var(--acc)}
+.btn.ok{background:rgba(0,136,90,.12);color:var(--ok);border:1px solid rgba(0,136,90,.4)}
+.btn.bad{background:rgba(231,0,11,.08);color:var(--bad);border:1px solid rgba(231,0,11,.35)}
+.btn.info{background:rgba(37,99,235,.1);color:var(--info);border:1px solid rgba(37,99,235,.35)}
+.btn.sm{padding:7px 13px;font-size:12.5px;border-radius:9px}
+.right{margin-left:auto}
+.err{color:var(--bad);font-size:12.5px;margin-top:8px;display:none}
+/* success panel */
+.succ{text-align:center;padding:clamp(20px,5vw,40px)}
+.succ .tick{width:74px;height:74px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:34px;
+  background:rgba(0,136,90,.1);border:1.5px solid rgba(0,136,90,.5);color:var(--ok);box-shadow:0 0 30px rgba(0,136,90,.2)}
+.ticket{font-size:clamp(22px,5vw,30px);font-weight:800;letter-spacing:2px;color:var(--acc);margin:6px 0 2px}
+.tline{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0;text-align:left}
+.tline>div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tline b{color:var(--acc);font-size:13px;display:block;margin-bottom:3px}
+/* ===== DASHBOARD ===== */
+.gate{max-width:420px;margin:30px auto;text-align:center;border:1px solid rgba(0,136,90,.3);
+  background:linear-gradient(180deg,#ffffff 0%,#f3faf6 100%);box-shadow:0 18px 44px rgba(12,60,40,.12)}
+.gate .glogo{width:54px;height:54px;object-fit:contain;display:block;margin:0 auto 8px;filter:drop-shadow(0 4px 10px rgba(0,136,90,.25))}
+.gate input{margin:14px 0;text-align:center;font-size:16px;letter-spacing:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.stat{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:15px 16px 13px;box-shadow:0 6px 16px rgba(12,60,40,.06);transition:transform .25s,box-shadow .25s;animation:pop .45s ease both}
+.stat:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(12,60,40,.13)}
+.stat::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--acc),var(--goldp))}
+.stat .ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;font-size:17px;margin-bottom:7px;background:rgba(0,136,90,.1)}
+.stat b{font-size:clamp(21px,3.5vw,27px);display:block;line-height:1.15}
+.stat span{font-size:10.5px;color:var(--mut);letter-spacing:.7px;font-weight:700}
+.stat.g::before{background:linear-gradient(90deg,var(--goldp),var(--goldp2))}
+.stat.g .ic{background:rgba(243,159,29,.14)}
+.stat.g b{color:var(--goldtx)}
+.stat.k::before{background:linear-gradient(90deg,var(--acc),#00b371)}
+.stat.m::before{background:linear-gradient(90deg,#f59e0b,#d97706)}
+.stat.m .ic{background:rgba(180,83,9,.1)}
+.stat.m b{color:var(--warn)}
+.stat.b::before{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+.stat.b .ic{background:rgba(231,0,11,.08)}
+.stat.b b{color:var(--bad)}
+.stat.i::before{background:linear-gradient(90deg,#3b82f6,#1d4ed8)}
+.stat.i .ic{background:rgba(37,99,235,.1)}
+.stat.i b{color:var(--info)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 4px;padding:12px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 16px rgba(12,60,40,.05)}
+.flow .st{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:700;
+  border:1px solid var(--line);background:var(--card2);color:#33473c;white-space:nowrap;transition:.2s}
+.flow .st:hover{border-color:rgba(0,136,90,.45)}
+.flow .st b{color:var(--txt)}
+.flow .st i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;font-style:normal;box-shadow:0 0 6px currentColor}
+.flow .st.aj i{background:var(--warn)}.flow .st.kt i{background:var(--info)}.flow .st.st i{background:var(--ok)}
+.flow .st.pc i{background:#7c3aed}.flow .st.db i{background:#006940}.flow .st.tj i{background:var(--bad)}
+.flow .ar{color:var(--mut);opacity:.55;font-size:12px;flex:none}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{width:auto;flex:1;min-width:150px}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+table{width:100%;border-collapse:collapse;min-width:860px;font-size:13px}
+th{padding:12px;text-align:left;color:#33503f;font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;
+  border-bottom:2px solid rgba(0,136,90,.35);white-space:nowrap;background:linear-gradient(180deg,#f4faf6,#eef5ef)}
+td{padding:12px;border-bottom:1px solid rgba(12,23,17,.06);vertical-align:top;transition:background .15s,box-shadow .15s}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#f2f9f4;box-shadow:inset 3px 0 0 var(--acc)}
+.tk{font-weight:800;color:var(--acc);letter-spacing:.4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor;opacity:.9;flex:none}
+.p.aj{background:rgba(180,83,9,.1);color:var(--warn);border:1px solid rgba(180,83,9,.4)}
+.p.kt{background:rgba(37,99,235,.08);color:var(--info);border:1px solid rgba(37,99,235,.4)}
+.p.st{background:rgba(0,136,90,.1);color:var(--ok);border:1px solid rgba(0,136,90,.4)}
+.p.pc{background:rgba(124,58,237,.1);color:#6d28d9;border:1px solid rgba(124,58,237,.4)}
+.p.db{background:rgba(0,136,90,.16);color:#006940;border:1px solid rgba(0,136,90,.6)}
+.p.tj{background:rgba(231,0,11,.08);color:var(--bad);border:1px solid rgba(231,0,11,.35)}
+.tbadge{display:inline-block;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;
+  background:linear-gradient(135deg,rgba(243,159,29,.18),rgba(187,116,0,.16));color:var(--goldtx);border:1px solid rgba(243,159,29,.45)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.empty{text-align:center;padding:40px 16px;color:var(--mut);font-size:14px}
+/* ===== MODAL ===== */
+.mask{position:fixed;inset:0;background:rgba(12,23,17,.45);backdrop-filter:blur(5px);z-index:100;display:none;
+  align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.mask.on{display:flex}
+.modal{width:100%;max-width:760px;background:#ffffff;border:1px solid var(--line);border-radius:18px;
+  padding:clamp(16px,3vw,26px);margin:auto;box-shadow:0 24px 70px rgba(12,23,17,.25)}
+.modal h3{font-size:18px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:14px 0}
+.dgrid .full{grid-column:1/-1}
+.dv{font-size:13.5px}
+.dv span{display:block;font-size:11px;color:var(--mut);letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px}
+.histlog{border-left:2px solid var(--line);margin:10px 0 4px;padding-left:14px}
+.histlog div{font-size:12.5px;color:var(--mut);margin-bottom:8px;position:relative}
+.histlog div::before{content:"";position:absolute;left:-20px;top:5px;width:9px;height:9px;border-radius:50%;
+  background:var(--acc);box-shadow:0 0 8px rgba(0,136,90,.6)}
+.histlog b{color:var(--txt)}
+/* ===== TERMS ===== */
+.tiergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.tier{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.tier::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--goldp),transparent)}
+.tier b{font-size:12px;color:var(--acc);letter-spacing:.5px}
+.tier .max{font-size:clamp(17px,3vw,21px);font-weight:800;margin:4px 0}
+.tier p{font-size:12px;color:var(--mut)}
+ul.legal{list-style:none;margin:10px 0}
+ul.legal li{padding:7px 0 7px 22px;position:relative;font-size:13.5px;color:#24352c;border-bottom:1px dashed rgba(12,23,17,.08)}
+ul.legal li::before{content:"§";position:absolute;left:2px;color:var(--acc);font-weight:700}
+.matrix td{font-size:12.5px}
+.matrix th{font-size:10px}
+footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--mut);font-size:12.5px;text-align:center}
+footer b{color:var(--acc)}
+@media(max-width:640px){
+  .frow,.tline,.dgrid{grid-template-columns:1fr}
+  table{min-width:760px}
+  .toolbar input,.toolbar select{flex-basis:100%}
+  .brand h1{white-space:normal}
+  .brand small{white-space:normal;letter-spacing:.8px}
+  #lampBox{grid-template-columns:1fr!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hrow">
+    <div class="brand">
+      <img class="logo" src="/logo-icon.png" alt="Logo PusatPerizinan.com">
+      <div>
+        <h1>Pusat<b>Perizinan</b><i>.com</i></h1>
+        <small>Sistem Refund Terpadu — PT Top Konsultan Internasional</small>
+      </div>
+    </div>
+    <nav>
+      <button class="tab on" data-v="form" onclick="go('form')">Formulir Pengajuan</button>
+      <button class="tab" data-v="dash" onclick="go('dash')">Dashboard ACC</button>
+      <button class="tab" data-v="terms" onclick="go('terms')">Ketentuan &amp; Layanan</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- ================= FORM ================= -->
+<section class="view on" id="v-form">
+  <div class="card" id="formCard">
+    <h2>Formulir <b>Pengajuan Refund</b></h2>
+    <p class="sub">Isi 5 langkah berikut — pengajuan <b>tercatat otomatis di server pusatperizinan.com</b> dengan nomor tiket resmi dan langsung tampak di Dashboard ACC tim kami. Salinan email tetap tersedia sebagai arsip opsional.</p>
+    <div class="steps" id="stepsBar">
+      <span class="on">1 · Identitas</span><span>2 · Layanan</span><span>3 · Alasan &amp; Jumlah</span><span>4 · Rekening Bank</span><span>5 · Pernyataan &amp; Kirim</span>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="fstep" id="fs1">
+      <h3>Langkah 1 — Identitas Pemohon</h3>
+      <div class="seg" style="margin-bottom:14px">
+        <button type="button" id="tPer" class="on" onclick="setPemohon('perorangan')">👤 Perorangan</button>
+        <button type="button" id="tBad" onclick="setPemohon('badan')">🏢 Badan Usaha (PT/CV/PT PMA)</button>
+      </div>
+      <div class="frow">
+        <div class="full"><label>Nama Lengkap <i>*</i></label><input id="f_nama" placeholder="Sesuai dokumen identitas / akta"></div>
+        <div id="w_nik"><label>NIK / No. Paspor <i>*</i></label><input id="f_identitas" placeholder="16 digit NIK atau no. paspor"></div>
+        <div id="w_nib" style="display:none"><label>NIB / No. Akta <i>*</i></label><input id="f_identitas" placeholder="Nomor NIB / akta pendirian"></div>
+        <div id="w_npwp"><label>NPWP</label><input id="f_npwp" placeholder="Opsional"></div>
+        <div><label>Email Aktif <i>*</i></label><input id="f_email" type="email" placeholder="nama@email.com"></div>
+        <div><label>No. WhatsApp / Telp <i>*</i></label><input id="f_wa" placeholder="+62 8xx xxxx xxxx"></div>
+        <div class="full"><label>Alamat</label><input id="f_alamat" placeholder="Alamat domisili / kantor"></div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="fstep" id="fs2" style="display:none">
+      <h3>Langkah 2 — Layanan &amp; Perjanjian</h3>
+      <div class="frow">
+        <div class="full"><label>Layanan yang Diajukan Refund <i>*</i> <span style="color:var(--acc)">(semua layanan dapat diajukan refund dengan ketentuan)</span></label>
+          <input id="f_kbliCari" placeholder="🔍 (opsional) Cari cepat layanan / kode KBLI 2025 — mis. 56101, kafe, konstruksi…" autocomplete="off" style="margin-bottom:8px">
+          <div class="hint" id="kbliHint" style="display:none"></div>
+          <select id="f_layanan"><option value="">— Pilih layanan —</option></select>
+          <div class="hint" style="margin-top:6px">💡 <b>Seluruh 1.559 kode KBLI 2025 (21 seksi A–U) sudah tersedia di dropdown</b> — tinggal klik dan gulir, tidak perlu mengetik. Pakai kolom pencarian di atas bila ingin lebih cepat menemukan kode.</div>
+          <div id="w_manual" style="display:none;margin-top:8px">
+            <input id="f_layananManual" placeholder="Tulis nama layanan yang tidak ada di daftar — mis. Jasa pendampingan audit kepatuhan…" autocomplete="off">
+            <div class="hint" style="margin-top:5px">Layanan di luar daftar layanan &amp; KBLI 2025 — tetap dapat diajukan refund dengan ketentuan yang sama (tier dipastukan saat verifikasi administratif).</div>
+          </div>
+          <div class="hint" id="tierHint" style="margin-top:8px"></div></div>
+        <div id="w_negara" style="display:none"><label>Negara yang Terlibat <i>*</i></label><input id="f_negara" placeholder="Mis. Singapura, Malaysia, dst."></div>
+        <div><label>No. Surat Perjanjian / SPK <i>*</i></label><input id="f_spk" placeholder="No. SPK/perjanjian jasa"></div>
+        <div><label>Tanggal Perjanjian</label><input id="f_tglSpk" type="date"></div>
+        <div><label>Mata Uang Transaksi <i>*</i></label>
+          <select id="f_mataUang"></select>
+          <div class="hint">🌐 Seluruh mata uang dunia (ISO 4217) tersedia di dropdown — tinggal klik &amp; pilih, tidak perlu mengetik.</div></div>
+        <div><label>Nilai Kontrak (<span id="curNilai">Rp</span>)</label><input id="f_nilai" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <div><label>Total Sudah Dibayar (<span id="curBayar">Rp</span>) <i>*</i></label><input id="f_bayar" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <div><label>Metode Pembayaran</label>
+          <select id="f_metode"><option>Transfer Bank</option><option>Virtual Account</option><option>Kartu Kredit/Debit</option><option>QRIS</option><option>Tunai</option><option>Lainnya</option></select></div>
+        <div><label>Tanggal Pembayaran</label><input id="f_tglBayar" type="date"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="fstep" id="fs3" style="display:none">
+      <h3>Langkah 3 — Alasan &amp; Jumlah Refund</h3>
+      <label>Alasan Permohonan <i>*</i></label>
+      <div id="reasonBox"></div>
+      <div class="frow" style="margin-top:12px">
+        <div><label>Tahapan Pekerjaan Terakhir <i>*</i></label>
+          <select id="f_tahap"></select>
+          <div class="hint" id="tahapHint"></div></div>
+        <div><label>Jumlah Refund Diminta (<span id="curJumlah">Rp</span>) <i>*</i></label><input id="f_jumlah" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <div class="full"><label>Penjelasan Tambahan</label><textarea id="f_jelaskan" placeholder="Jelaskan kronologi singkat (opsional, mempercepat verifikasi administratif)"></textarea></div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="fstep" id="fs4" style="display:none">
+      <h3>Langkah 4 — Rekening Tujuan Refund</h3>
+      <div class="note">🔒 Kebijakan kepatuhan: refund <b>hanya</b> ditransfer ke rekening <b>atas nama pemohon yang sama dengan Surat Perjanjian</b>. Rekening pihak ketiga / nomor AB / e-wallet tidak dapat diproses. Biaya transfer antarbank / internasional ditanggung pemohon.</div>
+      <div class="frow">
+        <div class="full"><label>Atas Nama (Nama Pemilik Rekening) <i>*</i></label><input id="f_bankPemilik" placeholder="Wajib sama dengan nama pada Langkah 1"></div>
+        <div><label>Nama Bank <i>*</i></label><input id="f_bankNama" placeholder="Mis. BCA, Mandiri, BNI, CIMB, dst."></div>
+        <div><label>Jenis Rekening</label><select id="f_bankJenis"><option>Tabungan</option><option>Giro</option><option>Rekening Koran</option></select></div>
+        <div><label>Nomor Rekening <i>*</i></label><input id="f_bankNo" placeholder="Nomor rekening tujuan"></div>
+        <div><label>Cabang / Kota Bank</label><input id="f_bankCabang" placeholder="Mis. Jakarta Pusat"></div>
+        <div><label>Negara Bank</label><select id="f_bankNegara" onchange="bankLuar()"><option>Indonesia</option><option>Luar Negeri</option></select></div>
+        <div class="full" id="w_swift" style="display:none"><label>Kode SWIFT/BIC / IBAN <i>*</i></label><input id="f_bankSwift" placeholder="Wajib untuk rekening luar negeri"></div>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="fstep" id="fs5" style="display:none">
+      <h3>Langkah 5 — Pernyataan, Lampiran &amp; Kirim</h3>
+      <div id="summary" class="note" style="border-left-color:var(--info);background:rgba(96,165,250,.06);color:#1e3a8a"></div>
+      <label style="margin-top:14px">Pernyataan Pemohon <i>*</i> (wajib dicentang semua)</label>
+      <label class="chk"><input type="checkbox" id="p1"><span>Seluruh data yang saya isikan benar dan dapat dipertanggungjawabkan; saya menyetujui <b>Surat Perjanjian Pengembalian Dana (Refund)</b> sebagai bagian tidak terpisahkan dari perjanjian layanan.</span></label>
+      <label class="chk"><input type="checkbox" id="p2"><span>Saya memahami <b>konfirmasi penerimaan &amp; pemeriksaan administratif (maksimal 3 hari kerja)</b> bukanlah putusan refund dan bukan pencairan; putusan tertulis disertai perhitungan menyusul mengikuti kompleksitas mandat.</span></label>
+      <label class="chk"><input type="checkbox" id="p3"><span>Saya memahami pencairan mengikuti tier ketentuan: <b>paling cepat 45 hari kerja hingga paling lama 24 bulan</b> untuk mandat lintas negara, tergantung tier &amp; tahapan pekerjaan; dana mengalir kembali dari pihak terkait (instansi, bank, mitra luar negeri).</span></label>
+      <label class="chk"><input type="checkbox" id="p4"><span>Biaya yang sudah menjadi <b>biaya terpakai</b> (biaya resmi instansi/pemerintah, biaya mitra/pihak ketiga luar negeri, biaya dokumen) <b>tidak dapat dikembalikan</b> sesuai ketentuan.</span></label>
+      <label style="margin-top:14px">Lampiran yang Disiapkan (centang yang disertakan)</label>
+      <div id="lampBox" style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="frow"></div>
+      <div class="err" id="formErr"></div>
+      <div class="wiznav">
+        <button class="btn ghost" onclick="prev()">← Kembali</button>
+        <button class="btn gold right" id="btnSubmit" onclick="submitForm()">🔒 Kirim Pengajuan — Tercatat Otomatis</button>
+      </div>
+    </div>
+    <div class="wiznav" id="navMid"><button class="btn ghost" id="backBtn" style="display:none" onclick="prev()">← Kembali</button><button class="btn gold right" id="nextBtn" onclick="next()">Lanjut →</button></div>
+  </div>
+  <div class="card succ" id="succCard" style="display:none">
+    <div class="tick">✓</div>
+    <h2>Pengajuan <b>Terdaftar</b></h2>
+    <p class="sub">Nomor tiket Anda:</p>
+    <div class="ticket" id="succTicket"></div>
+    <p class="sub" id="succSub"></p>
+    <div class="tline" id="succTl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn gold" id="btnMail">✉️ Salinan Email (Opsional)</button>
+      <button class="btn ghost" onclick="copyMail()">📋 Salin Isi Email</button>
+      <button class="btn ghost" onclick="resetForm(true)">➕ Pengajuan Baru</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DASHBOARD ================= -->
+<section class="view" id="v-dash">
+  <div class="card gate" id="gate">
+    <img class="glogo" src="/logo-icon.png" alt="Logo PusatPerizinan.com">
+    <h2>🔐 <b>Dashboard ACC Refund</b></h2>
+    <p class="sub">Area internal — masukkan kode akses.</p>
+    <input type="password" id="passIn" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()">
+    <br><button class="btn gold" onclick="login()">Masuk Dashboard</button>
+    <p class="hint" style="margin-top:10px">🔐 Kode akses = <b>password admin pusatperizinan.com</b> (sama dengan login Mission Control /admin). Tidak punya akses? Hubungi admin.</p>
+  </div>
+
+  <div id="dashBody" style="display:none">
+    <h2>Dashboard <b>ACC Refund</b> <button class="btn ghost sm right" onclick="logout()">Keluar</button></h2>
+    <div class="flow" id="flow"></div>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" placeholder="🔍 Cari tiket / nama / SPK…" oninput="renderTable()">
+        <select id="fStatus" onchange="renderTable()"><option value="">Semua Status</option></select>
+        <select id="fTier" onchange="renderTable()"><option value="">Semua Tier</option></select>
+        <button class="btn info sm" onclick="loadDash(true)">🔄 Muat Ulang</button>
+        <button class="btn ok sm" id="btnCsv" onclick="exportCSV()">⬇️ Ekspor CSV</button>
+        <button class="btn ghost sm" id="btnLocal" style="display:none" onclick="pushLocal()">📤 Kirim Data Lokal ke Server</button>
+      </div>
+      <div class="note ok">⚡ <b>Cara data masuk:</b> setiap pengajuan dari formulir web <b>tercatat LANGSUNG di server</b> dengan nomor tiket resmi REF-YYYY-NNN dan muncul di tabel ini <b>real-time</b> — tanpa impor email, tanpa salin-tempel. Klik 🔄 Muat Ulang atau tunggu penyegaran otomatis tiap 30 detik. Status &amp; catatan tersimpan permanen di database.</div>
+      <div class="tblwrap"><table id="tbl"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TERMS ================= -->
+<section class="view" id="v-terms">
+  <div class="card">
+    <h2>Ketentuan &amp; Syarat <b>Refund</b></h2>
+    <p class="sub">Berlaku untuk seluruh layanan pusatperizinan.com · mengacu Surat Perjanjian Pengembalian Dana &amp; Ketentuan Refund v3.0 (15 Pasal, termasuk Pasal 6A Skema Refund Indikatif untuk pembatalan oleh Klien)</p>
+    <div class="note red"><b>⚠️ Penting — Konfirmasi ≠ Putusan ≠ Pencairan.</b> <b>Konfirmasi penerimaan &amp; pemeriksaan administratif (maksimal 3 hari kerja)</b> hanyalah pemeriksaan kelengkapan berkas — <b>bukan</b> putusan refund dan <b>bukan</b> tanggal pencairan. Putusan tertulis disertai perhitungan menyusul mengikuti kompleksitas mandat. Pencairan dana membutuhkan waktu karena dana mengalir kembali dari pihak terkait (instansi pemerintah, perbankan/koresponden, mitra di dalam/luar negeri): <b>paling cepat 45 hari kerja (Tier 1)</b> hingga maksimal 24 bulan (Tier 5).</div>
+    <h3>Tier Jangka Waktu Pencairan</h3>
+    <div class="tiergrid" id="tierGrid"></div>
+    <p class="hint">Hari Kerja = Senin–Jumat (Indonesia), di luar libur nasional. Untuk mandat lintas negara, hari kerja dihitung gabungan dengan negara terkait. Tier 5 hanya berlaku bila disepakati tertulis dalam SPK/addendum.</p>
+  </div>
+  <div class="card">
+    <h3>Tahapan Pekerjaan &amp; Indikasi Nilai Refund</h3>
+    <div class="note" style="border-left-color:var(--warn);background:rgba(180,83,9,.06);color:#92400e">Persentase adalah <b>Skema Refund Indikatif Default resmi (Ketentuan Refund Pasal 6A)</b> untuk pembatalan/penghentian mandat oleh Klien — titik awal perhitungan berdasarkan pekerjaan yang benar-benar terlaksana. Nilai final dapat disesuaikan dengan milestone SPK dan bukti pekerjaan, serta tetap dikurangi biaya pihak ketiga yang terbukti keluar dan tidak dapat dipulihkan. Dana pihak ketiga yang belum terpakai selalu dikembalikan.</div>
+    <div class="tblwrap"><table class="matrix" id="stageTbl"></table></div>
+  </div>
+  <div class="card">
+    <h3>Matriks Semua Layanan — Semuanya Dapat Diajukan Refund</h3>
+    <p class="sub">Semua layanan dapat diajukan refund sesuai tier &amp; tahapan di atas; biaya terpakai dikecualikan.</p>
+    <div class="toolbar"><input id="qSvc" placeholder="🔍 Cari layanan…" oninput="renderMatrix()"></div>
+    <div class="tblwrap"><table class="matrix" id="svcTbl"></table></div>
+  </div>
+  <div class="card">
+    <h3>Biaya yang Tidak Dapat Dikembalikan</h3>
+    <ul class="legal">
+      <li>Biaya resmi instansi/pemerintah yang telah dibayarkan (OSS, Kemenhumkam, BPOM, BPJPH, Kemenlu, kedutaan, dll.).</li>
+      <li>Biaya mitra/pihak ketiga luar negeri: konsuler, notaris asing, penerjemah tersumpah, kurir ekspres, agen koresponden.</li>
+      <li>Biaya bank koresponden, selisih kurs, serta biaya transfer antarbank/internasional.</li>
+      <li>Biaya dokumen yang telah diterbitkan atas nama klien (legalisasi, apostille, stamp duty).</li>
+      <li>Milestone pekerjaan yang telah terbukti diselesaikan sesuai SPK.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Syarat Dokumen Pengajuan</h3>
+    <ul class="legal">
+      <li>Bukti identitas (KTP/paspor) dan NPWP; untuk badan usaha: NIB, akta, NPWP perusahaan.</li>
+      <li>Bukti pembayaran (bukti transfer/kuitansi) dan rekening koran bila diminta.</li>
+      <li>Surat Perjanjian/SPK dan seluruh korespondensi terkait mandat.</li>
+      <li>Formulir Pengajuan Refund yang telah diisi dan ditandatangani (atau kiriman email resmi dari alamat pemohon).</li>
+      <li>Surat kuasa bila diwakilkan.</li>
+    </ul>
+    <h3 style="margin-top:16px">Dasar Hukum</h3>
+    <ul class="legal">
+      <li>KUHPerdata Pasal 1233–1238, 1263 (ganti rugi &amp; pembatalan), Pasal 1320 &amp; 1338 (syarat sah dan kekuatan mengikat perjanjian), Pasal 1601 (perjanjian untuk melakukan pekerjaan).</li>
+      <li>UU No. 8 Tahun 1999 tentang Perlindungan Konsumen — Pasal 4 (hak konsumen atas kenyamanan, keamanan, dan ganti rugi), Pasal 18 (batasan klausul baku — klausul ini disusun agar tidak menyingkirkan hak konsumen), Pasal 19 (kewajiban ganti rugi), Pasal 45 (penyelesaian sengketa via BPSK/pengadilan).</li>
+      <li>UU No. 30 Tahun 1999 tentang Arbitrase — Pasal 1 angka 9 &amp; Pasal 9 (klausul penyelesaian sengketa).</li>
+      <li>UU No. 11 Tahun 2008 jo. UU 19/2016 jo. UU 1/2024 (ITE) — Pasal 17–18 (keabsahan kontrak elektronik, termasuk pengajuan refund via email).</li>
+      <li>PP No. 80 Tahun 2019 tentang Perdagangan Melalui Sistem Elektronik (transaksi &amp; pengembalian dana secara elektronik).</li>
+    </ul>
+    <div class="note ok">✉️ Semua pengajuan, pertanyaan, dan keberatan dikirim ke <b>refund@pusatperizinan.com</b> — penerimaan &amp; verifikasi administratif maksimal 3 hari kerja, putusan tertulis disertai perhitungan menyusul mengikuti kompleksitas mandat, dan laporan status berkala (minimal per triwulan untuk Tier 4–5) sampai dana cair.</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>PT Top Konsultan Internasional</b> — pusatperizinan.com · Pengaduan &amp; pengajuan: <b>refund@pusatperizinan.com</b><br>
+    © 2026
+  </div>
+</footer>
+
+<!-- MODAL DETAIL -->
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script src="kbli2025.js"></script>
+<script>
+/* ================= DATA ================= */
+var REFUND_EMAIL='refund@pusatperizinan.com';
+var ADMIN_HASH='ff3b67956c547fd112696f69b59eeddf0af379e55ce66997fd2f88d9a3b8a0c6'; // login membandingkan sha256(input) dengan nilai ini — password asli TIDAK tersimpan di file ini
+function sha256(str){function r(v,c){return(v>>>c)|(v<<(32-c))}
+var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],
+H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],b=[],i,j,c,w=new Array(64);
+for(i=0;i<str.length;i++){c=str.charCodeAt(i);
+ if(c<128)b.push(c);
+ else if(c<2048)b.push(192|c>>6,128|c&63);
+ else if(c<55296||c>=57344)b.push(224|c>>12,128|(c>>6)&63,128|c&63);
+ else{i++;c=65536+((c&1023)<<10)+(str.charCodeAt(i)&1023);b.push(240|c>>18,128|(c>>12)&63,128|(c>>6)&63,128|c&63)}}
+c=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);
+b.push(0,0,0,0);for(i=3;i>=0;i--)b.push((c>>>(i*8))&255);
+for(i=0;i<b.length;i+=64){
+ for(j=0;j<16;j++)w[j]=b[i+j*4]<<24|b[i+j*4+1]<<16|b[i+j*4+2]<<8|b[i+j*4+3];
+ for(j=16;j<64;j++){var s0=r(w[j-15],7)^r(w[j-15],18)^(w[j-15]>>>3),s1=r(w[j-2],17)^r(w[j-2],19)^(w[j-2]>>>10);w[j]=(w[j-16]+s0+w[j-7]+s1)|0}
+ var va=H[0],vb=H[1],vc=H[2],vd=H[3],ve=H[4],vf=H[5],vg=H[6],vh=H[7],t1,t2,S1,S0,chh,mj;
+ for(j=0;j<64;j++){S1=r(ve,6)^r(ve,11)^r(ve,25);chh=(ve&vf)^(~ve&vg);t1=(vh+S1+chh+K[j]+w[j])|0;
+  S0=r(va,2)^r(va,13)^r(va,22);mj=(va&vb)^(va&vc)^(vb&vc);t2=(S0+mj)|0;
+  vh=vg;vg=vf;vf=ve;ve=(vd+t1)|0;vd=vc;vc=vb;vb=va;va=(t1+t2)|0}
+ H[0]=(H[0]+va)|0;H[1]=(H[1]+vb)|0;H[2]=(H[2]+vc)|0;H[3]=(H[3]+vd)|0;H[4]=(H[4]+ve)|0;H[5]=(H[5]+vf)|0;H[6]=(H[6]+vg)|0;H[7]=(H[7]+vh)|0}
+return H.map(function(x){return('00000000'+(x>>>0).toString(16)).slice(-8)}).join('')}
+var HOLIDAYS=[]; // tambahkan tanggal libur nasional 'YYYY-MM-DD' di sini
+var TIERS={
+ 1:{nm:'Tier 1 — Domestik Standar',max:'45 Hari Kerja',desc:'Pekerjaan belum dimulai substantif, atau pembatalan karena kesalahan material Perusahaan.',v:45,u:'hk'},
+ 2:{nm:'Tier 2 — Domestik Kompleks',max:'90 Hari Kerja',desc:'Pekerjaan telah mencapai tahap dokumen/analisis/deliverable yang telah disusun.',v:90,u:'hk'},
+ 3:{nm:'Tier 3 — Pengajuan Berjalan',max:'180 Hari Kalender (±6 bulan)',desc:'Berkas telah diajukan ke instansi/mitra; perlu rekonsiliasi status & konfirmasi biaya.',v:6,u:'bln'},
+ 4:{nm:'Tier 4 — Kompleksitas Tinggi',max:'12 Bulan Kalender',desc:'Multi kementerian/lembaga/daerah, verifikasi teknis, konsolidasi beberapa izin.',v:12,u:'bln'},
+ 5:{nm:'Tier 5 — Lintas Negara',max:'24 Bulan Kalender (maksimum)',desc:'Hanya mandat lintas negara / luar biasa kompleks, disepakati tertulis dalam SPK/addendum.',v:24,u:'bln'}};
+var STAGES=[
+ {k:'T0',n:'Pekerjaan belum dimulai',p:100,t:'Seluruh dana jasa yang belum menjadi hak Perusahaan dikembalikan, dikurangi biaya pihak ketiga yang terbukti keluar.'},
+ {k:'T1',n:'Diagnosis & due diligence berjalan',p:80,t:'Pemeriksaan dokumen awal dan identifikasi jalur perizinan telah dilakukan.'},
+ {k:'T2',n:'Dokumen / analisis / deliverable telah disusun',p:50,t:'Skema default Pasal 6A; nilai final dihitung berdasarkan milestone SPK dan bukti pekerjaan.'},
+ {k:'T3',n:'Berkas telah diajukan ke instansi / mitra',p:25,t:'Perlu rekonsiliasi status, penarikan/pencabutan berkas bila memungkinkan, dan konfirmasi biaya instansi.'},
+ {k:'T4',n:'Izin / dokumen telah terbit',p:0,t:'Dana jasa tidak dapat dikembalikan, kecuali pembatalan karena kesalahan material Perusahaan (refund penuh — Tier 1).'},
+ {k:'T5',n:'Integrasi lintas negara & penutupan mandat',p:0,t:'Mandat telah mencapai tahap integrasi/penutupan; tidak ada pengembalian dana jasa, kecuali kesalahan material Perusahaan (refund penuh — Tier 1).'}];
+var REASONS=['Pembatalan sebelum pekerjaan dimulai','Pembatalan / penghentian sepihak oleh klien di tengah pekerjaan (termasuk perubahan rencana bisnis)','Pembatalan saat pekerjaan berjalan','Perizinan tidak dapat diproses (regulasi / kuota / dokumen negara tujuan)','Keadaan kahar (force majeure)','Kelebihan bayar / pembayaran ganda / kesalahan tagihan','Wanprestasi Perusahaan (dengan bukti)','Lainnya (jelaskan di kolom penjelasan)'];
+var LAMPS=['KTP / Paspor','NPWP / NPWP Badan','Bukti transfer pembayaran','Surat Perjanjian / SPK','Korespondensi email / WA terkait','Rekening koran','Surat kuasa (bila diwakilkan)','Dokumen proyek / perizinan terkait'];
+var SERVICES=[
+ {id:'D1',g:'Perizinan Domestik',n:'NIB & OSS-RBA',t:1,s:'NIB, dokumen OSS',nr:'Biaya resmi OSS'},
+ {id:'D2',g:'Perizinan Domestik',n:'SIUP / IUMK',t:1,s:'NIB, dokumen usaha',nr:'Biaya resmi instansi'},
+ {id:'D3',g:'Perizinan Domestik',n:'API-U / API-P (Ekspor-Impor)',t:1,s:'NIB, dokumen OSS',nr:'Biaya resmi instansi'},
+ {id:'D4',g:'Perizinan Domestik',n:'Sertifikasi Halal (BPJPH)',t:1,s:'Dokumen produk & fasilitas',nr:'Biaya sertifikasi BPJPH'},
+ {id:'D5',g:'Perizinan Domestik',n:'Sertifikat Kompetensi (SKA/SKT)',t:1,s:'Dokumen personel & portofolio',nr:'Biaya asosiasi/uji'},
+ {id:'D6',g:'Perizinan Domestik',n:'Sertifikat Standar & SLO',t:2,s:'Dokumen teknis bangunan/instalasi',nr:'Biaya resmi & pemeriksaan'},
+ {id:'D7',g:'Perizinan Domestik',n:'Persetujuan Lingkungan (AMDAL/UKL-UPL/SPPL)',t:2,s:'Dokumen lingkungan, KA-ANDAL bila perlu',nr:'Biaya penyusun dokumen lingkungan'},
+ {id:'D8',g:'Perizinan Domestik',n:'PBG & SLF',t:2,s:'Dokumen teknis bangunan',nr:'Biaya resmi & verifikator'},
+ {id:'D9',g:'Perizinan Domestik',n:'Izin Edar BPOM (MD/CPOMB)',t:2,s:'Dokumen produk, laboratorium',nr:'Biaya uji lab & resmi BPOM'},
+ {id:'D10',g:'Perizinan Domestik',n:'Sertifikasi SNI',t:2,s:'Dokumen produk & pabrik',nr:'Biaya audit & uji SNI'},
+ {id:'D11',g:'Perizinan Domestik',n:'RPTKA, Notifikasi & VITAS (Tenaga Kerja Asing)',t:2,s:'Dokumen perusahaan & paspor TKA',nr:'Dana diklat & biaya resmi'},
+ {id:'D12',g:'Perizinan Domestik',n:'Izin Konstruksi (SBU/BUJK)',t:2,s:'Dokumen personel & pengalaman',nr:'Biaya asosiasi & resmi'},
+ {id:'D13',g:'Perizinan Domestik',n:'Perizinan Pertambangan (IUP/WIUP)',t:2,s:'Dokumen teknis & kajian area',nr:'Biaya kajian & resmi kadastral'},
+ {id:'D14',g:'Perizinan Domestik',n:'Perizinan Pertanahan (HGU/HGB)',t:2,s:'Dokumen lokasi & penguasaan lahan',nr:'Biaya BPN & kajian'},
+ {id:'D15',g:'Perizinan Domestik',n:'Izin Bea Cukai (TUB/TGUB)',t:2,s:'Dokumen fasilitas & perusahaan',nr:'Biaya resmi bea cukai'},
+ {id:'L1',g:'Lintas Negara',n:'Legalisasi Kemenlu & Apostille',t:3,s:'Dokumen asli & paspor',nr:'Biaya Kemenlu & kurir'},
+ {id:'L2',g:'Lintas Negara',n:'Legalisasi Kedutaan / Konsuler',t:3,s:'Dokumen legalisasi Kemenlu',nr:'Biaya kedutaan & kurir'},
+ {id:'L3',g:'Lintas Negara',n:'Penerjemah Tersumpah & Dokumen Internasional',t:3,s:'Dokumen sumber',nr:'Biaya penerjemah & notaris'},
+ {id:'L4',g:'Lintas Negara',n:'Visa & Izin Tinggal Luar Negeri',t:3,s:'Paspor, dokumen pendukung negara tujuan',nr:'Biaya kedutaan & mitra luar negeri'},
+ {id:'L5',g:'Lintas Negara',n:'Pendirian Perusahaan Luar Negeri (1 yurisdiksi)',t:4,s:'Dokumen pemegang saham, KYC',nr:'Biaya agen/registrasi lokal'},
+ {id:'L6',g:'Lintas Negara',n:'Registrasi Produk Internasional (CE/FDA/GACC/dll.)',t:4,s:'Dokumen teknis produk, uji lab',nr:'Biaya regulator & uji luar negeri'},
+ {id:'L7',g:'Lintas Negara',n:'Sertifikasi Internasional (ISO/JAKIM/dll.)',t:4,s:'Dokumen sistem mutu',nr:'Biaya sertifikasi & audit'},
+ {id:'L8',g:'Lintas Negara',n:'Kontrak & Legalisasi Berantai Internasional',t:4,s:'Dokumen transaksi, aparat lolos rantai legalisasi',nr:'Biaya notaris/konsuler multi negara'},
+ {id:'L9',g:'Lintas Negara',n:'Lisensi Ekspor-Impor Internasional & Negara Mitra',t:4,s:'Dokumen perusahaan & produk',nr:'Biaya regulator dua negara'},
+ {id:'L10',g:'Lintas Negara',n:'Ekspansi Multi-Yurisdiksi (≥2 negara)',t:5,s:'Master plan ekspansi, KYC lengkap',nr:'Biaya konsorsium & regulator multi negara'},
+ {id:'L11',g:'Lintas Negara',n:'Akuisisi / M&A Entitas Luar Negeri',t:5,s:'Due diligence, dokumen target',nr:'Biaya due diligence & regulator luar negeri'}];
+var STATUS={AJ:'Diajukan',KT:'Putusan Tertulis Terkirim',ST:'Disetujui (ACC)',PC:'Dalam Pencairan',DB:'Dibayar — Selesai',TJ:'Ditolak'};
+var PCLASS={AJ:'aj',KT:'kt',ST:'st',PC:'pc',DB:'db',TJ:'tj'};
+
+/* ================= HELPER ================= */
+function $i(x){return document.getElementById(x)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(x){var n=String(x==null?'':x).replace(/[^\d]/g,'');return n?parseInt(n,10):0}
+function rp(n){return 'Rp '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(num(n))}
+/* Mata uang — seluruh dunia (ISO 4217) diambil dari ICU browser via Intl (selalu mutakhir, offline).
+   Kode khusus (unit of account, logam mulia, uji) disaring karena tidak dapat dipakai transfer. */
+var CUR_SPECIAL={BOV:1,CHE:1,CHW:1,CLF:1,COU:1,MXV:1,USN:1,UYI:1,UYW:1,XSU:1,XUA:1,XDR:1,XAU:1,XAG:1,XPD:1,XPT:1,XTS:1,XXX:1};
+var CUR_MAJOR=['IDR','USD','SGD','MYR','EUR','GBP','JPY','AUD','CNY','HKD','AED','SAR','THB','PHP','VND','KRW','INR','CHF','CAD','NZD'];
+var CUR_CODES=[];
+function curSym(c){return (!c||c==='IDR')?'Rp':c}
+function money(n,c){return curSym(c)+' '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(num(n))}
+function curLabels(){var s=curSym($i('f_mataUang')?$i('f_mataUang').value:'IDR');
+ ['curNilai','curBayar','curJumlah'].forEach(function(id){var e=$i(id);if(e)e.textContent=s})}
+/* Format titik ribuan gaya penulisan Rupiah sambil mengetik: 10000 → 10.000,- */
+function fmtMoneyVal(v){var raw=String(v==null?'':v).replace(/[^\d]/g,'').replace(/^0+(?=\d)/,'').slice(0,15);
+ return raw?new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(parseInt(raw,10))+',-':''}
+function moneyFmtEl(el){if(!el)return;
+ var caret=el.selectionStart||0,v=el.value,oldDigits=v.replace(/[^\d]/g,'').length,
+  digitsBefore=v.slice(0,caret).replace(/[^\d]/g,'').length,out=fmtMoneyVal(v);
+ el.value=out;
+ if(el===document.activeElement){var pos=0;
+  if(out){
+   if(digitsBefore>=oldDigits&&caret>=v.length-2){pos=out.length-2}
+   else{var count=0;
+    for(var j=0;j<out.length;j++){if(/\d/.test(out[j])){count++;if(count>=digitsBefore){pos=j+1;break}}}}}
+  try{el.setSelectionRange(pos,pos)}catch(e){}}}
+function moneyInputFmt(e){moneyFmtEl(e.target)}
+function fd(d){try{return new Date(d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return '-'}}
+function fdt(ts){try{return new Date(ts).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return '-'}}
+function addWorkDays(d,n){var r=new Date(d),h=new Set(HOLIDAYS),i=0;while(i<n){r.setDate(r.getDate()+1);var w=r.getDay();if(w!==0&&w!==6&&!h.has(r.toISOString().slice(0,10)))i++}return r}
+function addMonths(d,n){var r=new Date(d);r.setMonth(r.getMonth()+n);return r}
+function tierDate(d,t){return TIERS[t].u==='hk'?addWorkDays(d,TIERS[t].v):addMonths(d,TIERS[t].v)}
+function svcByName(nm){nm=String(nm||'').toLowerCase();for(var i=0;i<SERVICES.length;i++){if(SERVICES[i].n.toLowerCase()===nm||nm.indexOf(SERVICES[i].n.toLowerCase())>-1||SERVICES[i].n.toLowerCase().indexOf(nm)>-1&&nm.length>3)return SERVICES[i]}return null}
+
+/* ================= NAV ================= */
+function go(v){
+ ['form','dash','terms'].forEach(function(x){$i('v-'+x).classList.toggle('on',x===v)});
+ document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});
+ if(v==='dash')renderDash();if(v==='terms'){renderTier();renderStage();renderMatrix()}
+ window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ================= FORM ================= */
+var curStep=1,jenis='perorangan',lastMail='';
+function setPemohon(t){jenis=t;
+ $i('tPer').classList.toggle('on',t==='perorangan');$i('tBad').classList.toggle('on',t==='badan');
+ $i('w_nik').style.display=t==='perorangan'?'block':'none';
+ $i('w_nib').style.display=t==='badan'?'block':'none';
+ $i('w_npwp').style.display=t==='badan'?'block':'none';
+ saveDraft()}
+function bankLuar(){$i('w_swift').style.display=$i('f_bankNegara').value==='Luar Negeri'?'block':'none';saveDraft()}
+function showStep(n){curStep=n;
+ [1,2,3,4,5].forEach(function(i){$i('fs'+i).style.display=i===n?'block':'none'});
+ document.querySelectorAll('#stepsBar span').forEach(function(s,i){s.className=i+1===n?'on':(i+1<n?'done':'')});
+ $i('navMid').style.display=n===5?'none':'flex';
+ $i('backBtn').style.display=n>1?'inline-block':'none';
+ $i('nextBtn').textContent=n===4?'Lanjut ke Pernyataan →':'Lanjut →'}
+function next(){var e=validate(curStep);if(e){err(e);return}$i('formErr').style.display='none';if(curStep===4){$i('summary').innerHTML=buildSummary()}showStep(curStep+1);saveDraft()}
+function prev(){showStep(curStep-1)}
+function err(m){var e=$i('formErr');e.textContent='⚠️ '+m;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
+function validate(s){
+ if(s===1){if(!$i('f_nama').value.trim())return 'Nama wajib diisi.';
+   var idv=(jenis==='badan'?document.querySelector('#w_nib input'):document.querySelector('#w_nik input'));
+   if(!idv.value.trim())return jenis==='badan'?'NIB / No. Akta wajib diisi.':'NIK / No. Paspor wajib diisi.';
+   if(!/^\S+@\S+\.\S+$/.test($i('f_email').value))return 'Email tidak valid.';if(!$i('f_wa').value.trim())return 'No. WhatsApp/Telp wajib diisi.'}
+ if(s===2){var sv=$i('f_layanan').value;if(!sv)return 'Pilih layanan terlebih dahulu.';
+   if(sv==='M'&&!$i('f_layananManual').value.trim())return 'Kolom "Lainnya" dipilih — tulis nama layanan pada kolom yang tersedia.';
+   var o=svcById(sv);if(o&&o.g==='Lintas Negara'&&!$i('f_negara').value.trim())return 'Negara yang terlibat wajib diisi (layanan lintas negara).';
+   if(!$i('f_spk').value.trim())return 'Nomor SPK/perjanjian wajib diisi.';
+   if(num($i('f_bayar').value)<=0)return 'Total yang sudah dibayar wajib diisi.'}
+ if(s===3){var r=document.querySelector('input[name=alasan]:checked');if(!r)return 'Pilih alasan permohonan.';
+   if(!$i('f_tahap').value)return 'Pilih tahapan pekerjaan terakhir.';
+   if(num($i('f_jumlah').value)<=0)return 'Jumlah refund diminta wajib diisi.'}
+ if(s===4){if(!$i('f_bankPemilik').value.trim())return 'Nama pemilik rekening wajib diisi.';
+   if(!$i('f_bankNama').value.trim())return 'Nama bank wajib diisi.';
+   if(!$i('f_bankNo').value.trim())return 'Nomor rekening wajib diisi.';
+   if($i('f_bankNegara').value==='Luar Negeri'&&!$i('f_bankSwift').value.trim())return 'Kode SWIFT/BIC wajib untuk rekening luar negeri.'}
+ if(s===5){for(var i=1;i<=4;i++){if(!$i('p'+i).checked)return 'Pernyataan wajib dicentang semua (memenuhi pemeriksaan kepatuhan).'}}return null}
+function svcById(id){for(var i=0;i<SERVICES.length;i++)if(SERVICES[i].id===id)return SERVICES[i];
+ if(typeof KBLI2025!=='undefined'&&id&&id.indexOf('K-')===0){var kk=id.slice(2);for(var j=0;j<KBLI2025.length;j++){var e=KBLI2025[j];if(e[0]===kk)return {id:id,g:'KBLI 2025',n:'KBLI 2025 — '+kk+' '+e[1],t:2,s:'Bidang usaha KBLI 2025 — seksi '+(KBLI2025_SECTIONS[e[2]]||''),nr:'Biaya pihak ketiga terkait bidang usaha'}}}
+ if(id==='M'){var mv=$i('f_layananManual')?$i('f_layananManual').value.trim():'';
+  return {id:'M',g:'Lainnya (Manual)',n:mv?'Lainnya — '+mv:'Lainnya — Tulis Manual',t:2,s:'Layanan khusus di luar daftar layanan & KBLI 2025',nr:'Biaya pihak ketiga terkait layanan'}}
+ return null}
+function collect(){
+ var idv=jenis==='badan'?document.querySelector('#w_nib input').value:$i('f_identitas').value;
+ var o=svcById($i('f_layanan').value),r=document.querySelector('input[name=alasan]:checked');
+ return {jenis:jenis==='badan'?'Badan Usaha':'Perorangan',nama:$i('f_nama').value.trim(),identitas:idv.trim(),npwp:$i('f_npwp').value.trim(),
+  email:$i('f_email').value.trim(),wa:$i('f_wa').value.trim(),alamat:$i('f_alamat').value.trim(),
+  layanan:o?o.n:'-',layananId:o?o.id:'',grup:o?o.g:'',tier:o?o.t:2,negara:$i('f_negara').value.trim(),
+  mataUang:$i('f_mataUang')?$i('f_mataUang').value:'IDR',
+  layananManual:$i('f_layananManual')?$i('f_layananManual').value.trim():'',
+  spk:$i('f_spk').value.trim(),tglSpk:$i('f_tglSpk').value,nilai:num($i('f_nilai').value),dibayar:num($i('f_bayar').value),
+  metode:$i('f_metode').value,tglBayar:$i('f_tglBayar').value,alasan:r?r.value:'',tahap:$i('f_tahap').value,
+  jumlah:num($i('f_jumlah').value),jelaskan:$i('f_jelaskan').value.trim(),
+  bankPemilik:$i('f_bankPemilik').value.trim(),bankNama:$i('f_bankNama').value.trim(),bankJenis:$i('f_bankJenis').value,
+  bankNo:$i('f_bankNo').value.trim(),bankCabang:$i('f_bankCabang').value.trim(),bankNegara:$i('f_bankNegara').value,bankSwift:$i('f_bankSwift').value.trim(),
+  lampiran:LAMPS.filter(function(l){return $i('l_'+lampKey(l)).checked})}}
+function lampKey(l){return l.toLowerCase().replace(/[^a-z]/g,'').slice(0,14)}
+function buildSummary(){var d=collect(),t=TIERS[d.tier];
+ return '<b>Ringkasan:</b> '+esc(d.nama)+' ('+esc(d.jenis)+') · Layanan: <b>'+esc(d.layanan)+'</b> ('+esc(t.nm)+' — pencairan paling lama '+esc(t.max)+') · Jumlah diminta: <b>'+money(d.jumlah,d.mataUang)+'</b> · Refund ke rekening '+esc(d.bankNama)+' a.n. '+esc(d.bankPemilik)}
+async function submitForm(){
+ if(validate(5)){err(validate(5));return}
+ var norm=function(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'')};
+ if(norm($i('f_bankPemilik').value)!==norm($i('f_nama').value)){
+   err('Nama pemilik rekening harus sama dengan nama pemohon pada Langkah 1 (kebijakan kepatuhan anti-penipuan). Ubah salah satu agar sama.');return}
+ var d=collect(),now=new Date();
+ d.id='f'+now.getTime()+Math.random().toString(36).slice(2,6);
+ d.tgl=now.toISOString();
+ lastMail=buildEmail(d);
+ var btn=$i('btnSubmit');if(btn){btn.disabled=true;btn.textContent='⏳ Mengirim ke server…'}
+ try{
+  var res=await fetch('/api/refund',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({website:'',jenis:d.jenis,nama:d.nama,identitas:d.identitas,npwp:d.npwp,email:d.email,wa:d.wa,alamat:d.alamat,
+    layanan:d.layanan,layananId:d.layananId,grup:d.grup,tier:d.tier,negara:d.negara,mataUang:d.mataUang,layananManual:d.layananManual,
+    spk:d.spk,tglSpk:d.tglSpk,nilai:d.nilai,dibayar:d.dibayar,metode:d.metode,tglBayar:d.tglBayar,
+    alasan:d.alasan,tahap:d.tahap,jumlah:d.jumlah,jelaskan:d.jelaskan,
+    bankPemilik:d.bankPemilik,bankNama:d.bankNama,bankJenis:d.bankJenis,bankNo:d.bankNo,bankCabang:d.bankCabang,bankNegara:d.bankNegara,bankSwift:d.bankSwift,
+    lampiran:d.lampiran})});
+  var j=await res.json();
+  if(j&&j.success&&j.data&&j.data.ticket){
+   d.ticket=j.data.ticket;d.status='AJ';d.server=true;
+   d.hist=[{ts:now.toISOString(),aksi:'Pengajuan diterima via formulir web — tercatat di server ('+d.ticket+')',catatan:''}];
+   showSuccess(d);clearDraft();
+   if(btn){btn.disabled=false;btn.textContent='🔒 Kirim Pengajuan — Tercatat Otomatis'}
+   return}
+ }catch(e){/* fallback di bawah */}
+ // FALLBACK OFFLINE: server tidak terjangkau — simpan lokal + suruh kirim email
+ d.ticket=getTicket();d.status='AJ';
+ d.hist=[{ts:now.toISOString(),aksi:'Pengajuan diterima via formulir (mode luring — tersimpan di perangkat, WAJIB kirim email ke '+REFUND_EMAIL+')',catatan:''}];
+ var db=getDb();db.unshift(d);setDb(db);
+ saveDraft();
+ showSuccess(d);clearDraft();
+ if(btn){btn.disabled=false;btn.textContent='🔒 Kirim Pengajuan — Tercatat Otomatis'}
+ alert('⚠️ Server sementara tidak terjangkau. Pengajuan tersimpan di perangkat ini — WAJIB kirim salinan email ke '+REFUND_EMAIL+' agar tercatat resmi.')}
+function showSuccess(d){var t=TIERS[d.tier],base=new Date(d.tgl);
+ $i('formCard').style.display='none';var sc=$i('succCard');sc.style.display='block';sc.scrollIntoView({behavior:'smooth',block:'start'});
+ $i('succTicket').textContent=d.ticket;
+ if(d.server){$i('succSub').innerHTML='Halo <b>'+esc(d.nama)+'</b>, pengajuan refund <b>'+money(d.jumlah,d.mataUang)+'</b> untuk layanan <b>'+esc(d.layanan)+'</b> telah <b style="color:var(--acc)">tercatat di server</b> dengan nomor tiket di atas — tim kami langsung melihatnya di Dashboard ACC (konfirmasi administratif ≤ 3 hari kerja). Salinan email di bawah <i>opsional</i>, hanya untuk arsip Anda.'}
+ else{$i('succSub').innerHTML='Halo <b>'+esc(d.nama)+'</b>, pengajuan refund <b>'+money(d.jumlah,d.mataUang)+'</b> untuk layanan <b>'+esc(d.layanan)+'</b> tersimpan di perangkat Anda. <b style="color:var(--bad)">WAJIB kirim email</b> di bawah ini ke '+REFUND_EMAIL+' agar surat masuk resmi.'}
+ $i('succTl').innerHTML='<div><b>1 · Konfirmasi &amp; Verifikasi Administratif (≤ 3 Hari Kerja)</b>Paling lambat: '+fd(addWorkDays(base,3))+'<br><span style="color:var(--mut);font-size:12px">Pemeriksaan kelengkapan berkas — bukan putusan refund &amp; bukan pencairan; putusan tertulis menyusul sesuai kompleksitas.</span></div>'+
+ '<div><b>2 · Batas Pencairan ('+esc(t.nm)+')</b>Paling lama: '+fd(tierDate(base,d.tier))+'<br><span style="color:var(--mut);font-size:12px">Bisa lebih cepat bila dana telah kembali dari pihak terkait (instansi/bank/mitra).</span></div>';
+ $i('btnMail').onclick=function(){openMail(d)}}
+function buildEmail(d){var t=TIERS[d.tier];
+ var L=[ 'Ticket: '+d.ticket,'Tanggal: '+fd(d.tgl),'Jenis: '+d.jenis,'Nama: '+d.nama,'Identitas: '+d.identitas,'NPWP: '+d.npwp,'Email: '+d.email,'WhatsApp: '+d.wa,'Alamat: '+d.alamat,'SPK: '+d.spk,'Tanggal SPK: '+d.tglSpk,'Layanan: '+d.layanan,'Negara: '+d.negara,'Mata Uang: '+(d.mataUang||'IDR'),'Nilai Kontrak: '+d.nilai,'Sudah Dibayar: '+d.dibayar,'Metode: '+d.metode,'Tanggal Bayar: '+d.tglBayar,'Alasan: '+d.alasan,'Tahapan: '+d.tahap,'Jumlah Refund: '+d.jumlah,'Penjelasan: '+d.jelaskan,'Pemilik Rekening: '+d.bankPemilik,'Bank: '+d.bankNama,'Jenis Rekening: '+d.bankJenis,'No Rekening: '+d.bankNo,'Cabang: '+d.bankCabang,'Negara Bank: '+d.bankNegara,'SWIFT: '+d.bankSwift,'Lampiran: '+d.lampiran.join(', '),'-','Saya memahami konfirmasi penerimaan & pemeriksaan administratif (maksimal 3 hari kerja) bukanlah putusan refund dan bukan pencairan. Putusan tertulis disertai perhitungan menyusul mengikuti kompleksitas mandat; pencairan mengikuti '+t.nm+' (paling lama '+t.max+') sesuai Ketentuan Refund pusatperizinan.com.'];
+ return L.join('\n')}
+function openMail(d){var b=buildEmail(d);window.location.href='mailto:'+REFUND_EMAIL+'?subject='+encodeURIComponent('[REFUND] '+d.ticket+' — '+d.nama+' — '+d.layanan)+'&body='+encodeURIComponent(b)}
+function copyMail(){navigator.clipboard.writeText(lastMail||buildEmail(collect())).then(function(){alert('Isi email tersalin. Tempel ke email ke '+REFUND_EMAIL)},function(){var t=document.createElement('textarea');t.value=lastMail;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Isi email tersalin.')})}
+function resetForm(fromSucc){['f_nama','f_identitas','f_npwp','f_email','f_wa','f_alamat','f_negara','f_spk','f_tglSpk','f_nilai','f_bayar','f_tglBayar','f_jumlah','f_jelaskan','f_bankPemilik','f_bankNama','f_bankNo','f_bankCabang','f_bankSwift','f_layananManual'].forEach(function(x){var e=$i(x);if(e)e.value=''});
+ document.querySelectorAll('input[name=alasan]').forEach(function(r){r.checked=false});
+ document.querySelectorAll('.radio-opt').forEach(function(r){r.classList.remove('on')});
+ LAMPS.forEach(function(l){$i('l_'+lampKey(l)).checked=false});[1,2,3,4].forEach(function(i){$i('p'+i).checked=false});
+ $i('f_layanan').value='';$i('w_manual').style.display='none';$i('tierHint').innerHTML='';$i('w_negara').style.display='none';$i('kbliHint').style.display='none';
+ $i('f_mataUang').value='IDR';curLabels();
+ var kc=$i('f_kbliCari');if(kc.value){kc.value='';kc.dispatchEvent(new Event('input'))}
+ showStep(1);
+ if(fromSucc){$i('succCard').style.display='none';$i('formCard').style.display='block'}}
+
+/* ================= DB ================= */
+function getDb(){if(LIVE_OK)return LIVE||[];try{return JSON.parse(localStorage.getItem('ppref_db_v1'))||[]}catch(e){return []}}
+function getLocalDb(){try{return JSON.parse(localStorage.getItem('ppref_db_v1'))||[]}catch(e){return []}}
+function setDb(d){localStorage.setItem('ppref_db_v1',JSON.stringify(d))}
+function getSeq(){return parseInt(localStorage.getItem('ppref_seq')||'0',10)}
+function getTicket(){var s=Math.max(getSeq(),getDb().length)+1;localStorage.setItem('ppref_seq',s);return 'REF-'+new Date().getFullYear()+'-'+String(s).padStart(3,'0')}
+function saveDraft(){if(!$i('v-form').classList.contains('on')&&curStep===1&&!$i('f_nama').value)return;
+ var d=collect();if(!d.nama&&!d.email)return;localStorage.setItem('ppref_draft',JSON.stringify(d))}
+function clearDraft(){localStorage.removeItem('ppref_draft')}
+
+/* ================= DASHBOARD ================= */
+var LIVE=[],LIVE_OK=false,LIVE_POLL=null;
+function setBusy(b){var btn=document.querySelector('.gate .btn.gold');if(btn){btn.disabled=b;btn.textContent=b?'Memeriksa…':'Masuk Dashboard'}}
+async function login(){var now=Date.now(),lock=parseInt(sessionStorage.getItem('ppref_lock')||'0',10);
+ if(now<lock){alert('Dashboard terkunci sementara karena percobaan gagal. Coba lagi dalam '+Math.ceil((lock-now)/1000)+' detik.');return}
+ var pw=$i('passIn').value;setBusy(true);
+ try{
+  var res=await fetch('/api/admin/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+  var j=await res.json();
+  if(res.ok&&j&&j.success){
+   sessionStorage.removeItem('ppref_fail');sessionStorage.removeItem('ppref_lock');sessionStorage.setItem('ppref_auth','1');
+   $i('passIn').value='';$i('gate').style.display='none';$i('dashBody').style.display='block';
+   LIVE_OK=true;renderDash();maybeShowLocal();
+   if(LIVE_POLL)clearInterval(LIVE_POLL);LIVE_POLL=setInterval(function(){if($i('v-dash').classList.contains('on')&&document.hidden===false)loadDash()},30000);
+  }else{
+   var f=(parseInt(sessionStorage.getItem('ppref_fail')||'0',10)||0)+1;sessionStorage.setItem('ppref_fail',String(f));
+   if(f>=5){sessionStorage.setItem('ppref_lock',String(now+300000));sessionStorage.removeItem('ppref_fail');alert('Kode akses salah 5 kali — dashboard terkunci sementara 5 menit.')}
+   else alert('Kode akses salah. (percobaan '+f+'/5)')}
+ }catch(e){alert('Server tidak terjangkau — coba lagi sebentar.')}
+ setBusy(false)}
+function logout(){sessionStorage.removeItem('ppref_auth');if(LIVE_POLL){clearInterval(LIVE_POLL);LIVE_POLL=null}LIVE_OK=false;$i('gate').style.display='block';$i('dashBody').style.display='none'}
+async function loadDash(notify){
+ try{
+  var res=await fetch('/api/admin/refunds',{cache:'no-store'});
+  if(res.status===401){logout();alert('Sesi berakhir — masuk kembali.');return}
+  var j=await res.json();
+  if(j&&j.success&&j.data&&j.data.rows){LIVE=j.data.rows;LIVE_OK=true}
+  renderStats();fillFilters();renderTable();
+  if(notify&&j&&j.success)console.log('Data dimuat: '+LIVE.length+' pengajuan');
+ }catch(e){if(notify)alert('Gagal memuat data dari server — coba lagi.')}}
+function renderDash(){if(LIVE_OK){loadDash();return}renderStats();fillFilters();renderTable()}
+function maybeShowLocal(){var n=getLocalDb().length;var b=$i('btnLocal');if(b&&n>0){b.style.display='inline-block';b.textContent='📤 Kirim '+n+' Data Lokal ke Server'}}
+async function pushLocal(){var rows=getLocalDb();if(!rows.length)return;
+ if(!confirm('Kirim '+rows.length+' pengajuan lama dari perangkat ini ke server? Tiket lama dipertahankan nomornya; tiket yang sudah ada di server dilewati.'))return;
+ try{
+  var res=await fetch('/api/admin/refunds',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:rows})});
+  var j=await res.json();
+  if(res.ok&&j&&j.success){alert('✅ Impor selesai: '+j.data.imported+' tersimpan, '+j.data.skipped+' dilewati (duplikat/kosong).');localStorage.removeItem('ppref_db_v1');maybeShowLocal();loadDash()}
+  else alert('Impor gagal: '+(j&&j.error||'—'));
+ }catch(e){alert('Server tidak terjangkau — coba lagi.')}}
+function renderStats(){var db=getDb(),c={AJ:0,KT:0,ST:0,PC:0,DB:0,TJ:0},val=0;
+ db.forEach(function(d){c[d.status]=(c[d.status]||0)+1;if(['ST','PC','DB'].indexOf(d.status)>-1&&(d.mataUang||'IDR')==='IDR')val+=num(d.jumlah)});
+ $i('stats').innerHTML='<div class="stat g"><div class="ic">🗂️</div><b>'+db.length+'</b><span>TOTAL PENGAJUAN</span></div>'+
+ '<div class="stat m"><div class="ic">⏳</div><b>'+(c.AJ+c.KT)+'</b><span>MENUNGGU PUTUSAN / VERIFIKASI</span></div>'+
+ '<div class="stat k"><div class="ic">✅</div><b>'+c.ST+'</b><span>DISETUJUI (ACC)</span></div>'+
+ '<div class="stat i"><div class="ic">💸</div><b>'+c.PC+'</b><span>DALAM PENCAIRAN</span></div>'+
+ '<div class="stat k"><div class="ic">🏦</div><b>'+c.DB+'</b><span>DIBAYAR — SELESAI</span></div>'+
+ '<div class="stat b"><div class="ic">🚫</div><b>'+c.TJ+'</b><span>DITOLAK</span></div>'+
+ '<div class="stat g"><div class="ic">💰</div><b style="font-size:clamp(17px,2.8vw,23px)">'+rp(val)+'</b><span>NILAI ACC + PENCAIRAN + DIBAYAR (IDR)</span></div>';
+ var fl=$i('flow');
+ if(fl)fl.innerHTML='<span class="st aj"><i></i>Diajukan <b>'+c.AJ+'</b></span><span class="ar">→</span>'+
+ '<span class="st kt"><i></i>Verifikasi <b>'+c.KT+'</b></span><span class="ar">→</span>'+
+ '<span class="st st"><i></i>ACC <b>'+c.ST+'</b></span><span class="ar">→</span>'+
+ '<span class="st pc"><i></i>Pencairan <b>'+c.PC+'</b></span><span class="ar">→</span>'+
+ '<span class="st db"><i></i>Dibayar <b>'+c.DB+'</b></span>'+
+ '<span class="ar" style="margin:0 2px">·</span>'+
+ '<span class="st tj"><i></i>Ditolak <b>'+c.TJ+'</b></span>'}
+function fillFilters(){var s=$i('fStatus'),t=$i('fTier');
+ if(s.options.length<=1){Object.keys(STATUS).forEach(function(k){s.insertAdjacentHTML('beforeend','<option value="'+k+'">'+STATUS[k]+'</option>')});
+  Object.keys(TIERS).forEach(function(k){t.insertAdjacentHTML('beforeend','<option value="'+k+'">'+TIERS[k].nm+'</option>')})}}
+function renderTable(){var db=getDb(),q=$i('q').value.toLowerCase(),fs=$i('fStatus').value,ft=$i('fTier').value,rows='';
+ db.forEach(function(d){
+  if(fs&&d.status!==fs)return;if(ft&&String(d.tier)!==ft)return;
+  var blob=(d.ticket+' '+d.nama+' '+d.spk+' '+d.layanan).toLowerCase();if(q&&blob.indexOf(q)===-1)return;
+  rows+='<tr><td><span class="tk">'+esc(d.ticket)+'</span><br><span style="color:var(--mut);font-size:11px">'+fdt(d.tgl)+'</span></td>'+
+  '<td><b>'+esc(d.nama)+'</b><br><span style="color:var(--mut);font-size:11px">'+esc(d.jenis)+' · '+esc(d.email||'')+'</span></td>'+
+  '<td>'+esc(d.layanan)+'<br><span class="tbadge">Tier '+d.tier+'</span></td>'+
+  '<td style="white-space:nowrap"><b>'+money(d.jumlah,d.mataUang)+'</b></td>'+
+  '<td>'+esc(d.bankNama||'-')+'<br><span style="color:var(--mut);font-size:11px">a.n. '+esc(d.bankPemilik||'-')+'</span></td>'+
+  '<td><span class="pill p '+PCLASS[d.status]+'">'+STATUS[d.status]+'</span></td>'+
+  '<td><div class="acts">'+actBtns(d)+'<button class="btn ghost sm" onclick="detail(\''+d.id+'\')">👁</button></div></td></tr>'});
+ $i('tbl').innerHTML='<thead><tr><th>Tiket</th><th>Pemohon</th><th>Layanan</th><th>Jumlah</th><th>Rekening</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+ (rows||'<tr><td colspan="7" class="empty">Belum ada pengajuan yang masuk ke server. Pengajuan baru dari formulir web akan muncul di sini otomatis.</td></tr>')+'</tbody>'}
+function actBtns(d){var b='';
+ if(d.status==='AJ')b+='<button class="btn info sm" onclick="act(\''+d.id+'\',\'KT\')">✍️ Putusan Tertulis</button><button class="btn ok sm" onclick="act(\''+d.id+'\',\'ST\')">✓ ACC</button><button class="btn bad sm" onclick="act(\''+d.id+'\',\'TJ\')">✗ Tolak</button>';
+ if(d.status==='KT')b+='<button class="btn ok sm" onclick="act(\''+d.id+'\',\'ST\')">✓ ACC</button><button class="btn bad sm" onclick="act(\''+d.id+'\',\'TJ\')">✗ Tolak</button>';
+ if(d.status==='ST')b+='<button class="btn info sm" onclick="act(\''+d.id+'\',\'PC\')">→ Pencairan</button>';
+ if(d.status==='PC')b+='<button class="btn ok sm" onclick="act(\''+d.id+'\',\'DB\')">💰 Dibayar</button>';
+ return b}
+async function act(id,ns,extra){var db=getDb(),d=db.find(function(x){return x.id===id});if(!d)return;
+ var msg={KT:['✍️ Kirim Putusan Tertulis','Putusan tertulis disertai perhitungan dikirim ke pemohon setelah verifikasi administratif (≤3 hari kerja — hanya konfirmasi kelengkapan berkas, bukan putusan/pencairan). Catatan (opsional):'],
+  ST:['✓ ACC — Setujui Refund','Catatan persetujuan (opsional):'],
+  TJ:['✗ Tolak Pengajuan','WAJIB: alasan penolakan yang akan dikirim ke pemohon:'],
+  PC:['→ Mulai Pencairan','Catatan (opsional):'],
+  DB:['💰 Tandai Dibayar','Catatan transfer (opsional):']}[ns];
+ var note=extra;if(note===undefined)note=prompt(msg[1],'')||'';
+ if(ns==='TJ'&&note===undefined)return;if(ns==='TJ'&&!note.trim()){note=prompt('Alasan penolakan wajib diisi:','');if(!note||!note.trim())return}
+ if(LIVE_OK){
+  try{
+   var res=await fetch('/api/admin/refunds/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:ns,note:note.trim()})});
+   var j=await res.json();
+   if(res.ok&&j&&j.success){await loadDash();if($i('mask').classList.contains('on'))detail(id);return}
+   alert('Gagal menyimpan: '+((j&&j.error)||('HTTP '+res.status)));
+   if(res.status===401)logout();return;
+  }catch(e){alert('Server tidak terjangkau — status belum tersimpan.');return}}
+ // Mode lokal (luring)
+ d.status=ns;d.hist.push({ts:new Date().toISOString(),aksi:'Status → '+STATUS[ns],catatan:note.trim()});
+ if(ns==='TJ'&&!d.tolakAlasan)d.tolakAlasan=note.trim();
+ setDb(db);renderDash();if($i('mask').classList.contains('on'))detail(id)}
+function detail(id){var db=getDb(),d=db.find(function(x){return x.id===id});if(!d)return;
+ var t=TIERS[d.tier]||TIERS[2],base=new Date(d.tgl);
+ $i('modalBox').innerHTML='<h3>'+esc(d.ticket)+' — '+esc(d.nama)+' <span class="pill p '+PCLASS[d.status]+'">'+STATUS[d.status]+'</span></h3>'+
+ '<div class="dgrid">'+
+ '<div class="dv"><span>Jenis</span>'+esc(d.jenis)+'</div><div class="dv"><span>Identitas</span>'+esc(d.identitas)+(d.npwp?' · NPWP '+esc(d.npwp):'')+'</div>'+
+ '<div class="dv"><span>Email</span>'+esc(d.email)+'</div><div class="dv"><span>WhatsApp</span>'+esc(d.wa)+'</div>'+
+ '<div class="dv full"><span>Alamat</span>'+esc(d.alamat)+'</div>'+
+ '<div class="dv"><span>Layanan</span>'+esc(d.layanan)+' ('+esc(d.grup||'')+')</div><div class="dv"><span>Tier & Batas Pencairan</span><span class="tbadge">Tier '+d.tier+'</span> paling lama '+esc(t.max)+'</div>'+
+ (d.negara?'<div class="dv"><span>Negara Terlibat</span>'+esc(d.negara)+'</div>':'')+
+ '<div class="dv"><span>SPK</span>'+esc(d.spk)+(d.tglSpk?' ('+esc(d.tglSpk)+')':'')+'</div>'+
+ '<div class="dv"><span>Nilai Kontrak</span>'+money(d.nilai,d.mataUang)+'</div><div class="dv"><span>Sudah Dibayar</span>'+money(d.dibayar,d.mataUang)+' · '+esc(d.metode||'')+'</div>'+
+ '<div class="dv"><span>Alasan</span>'+esc(d.alasan)+'</div><div class="dv"><span>Tahapan</span>'+esc(d.tahap)+'</div>'+
+ '<div class="dv"><span>Jumlah Refund</span><b style="color:var(--acc)">'+money(d.jumlah,d.mataUang)+'</b></div><div class="dv"><span>Biaya Terpakai (diisi Admin)</span>'+money(d.biaya,d.mataUang)+'</div>'+
+ '<div class="dv full"><span>Penjelasan</span>'+esc(d.jelaskan||'—')+'</div>'+
+ '<div class="dv full"><span>Rekening Tujuan</span>'+esc(d.bankNama)+' — '+esc(d.bankNo)+' ('+esc(d.bankJenis)+') a.n. <b>'+esc(d.bankPemilik)+'</b> · '+esc(d.bankCabang||'-')+' · '+esc(d.bankNegara)+(d.bankSwift?' · SWIFT '+esc(d.bankSwift):'')+'</div>'+
+ '<div class="dv full"><span>Lampiran</span>'+(d.lampiran&&d.lampiran.length?d.lampiran.map(esc).join(', '):'—')+'</div></div>'+
+ '<div class="note"><b>⏱ Timeline:</b> Konfirmasi & verifikasi administratif paling lambat <b>'+fd(addWorkDays(base,3))+'</b> (≤3 hari kerja — bukan putusan/pencairan) · Putusan tertulis menyusul sesuai kompleksitas · Batas pencairan paling lama <b>'+fd(tierDate(base,d.tier))+'</b> ('+esc(t.nm)+') — dapat lebih cepat bila dana kembali dari pihak terkait.</div>'+
+ '<h3 style="margin-top:14px">Riwayat</h3><div class="histlog">'+d.hist.map(function(h){return '<div><b>'+fdt(h.ts)+'</b> — '+esc(h.aksi)+(h.catatan?' · <i>'+esc(h.catatan)+'</i>':'')+'</div>'}).join('')+'</div>'+
+ '<div class="wiznav">'+actBtns(d)+'<button class="btn gold sm" onclick="decisionMail(\''+d.id+'\')">✉️ Kirim Putusan via Email</button><button class="btn info sm" onclick="editBiaya(\''+d.id+'\')">✏️ Biaya Terpakai (Admin)</button><button class="btn ghost sm right" onclick="closeModal()">Tutup</button></div>';
+ $i('mask').classList.add('on')}
+function closeModal(){$i('mask').classList.remove('on')}
+function decisionMail(id){var db=getDb(),d=db.find(function(x){return x.id===id});if(!d)return;
+ var t=TIERS[d.tier]||TIERS[2],body=['Yth. '+d.nama+',','Terima kasih atas pengajuan refund Anda dengan nomor tiket '+d.ticket+'.','Status terkini: '+STATUS[d.status]+(d.tolakAlasan?' — alasan: '+d.tolakAlasan:''),'','Catatan penting: konfirmasi penerimaan & pemeriksaan administratif dilakukan maksimal 3 hari kerja sejak Klaim Lengkap diterima — ini bukan putusan refund dan bukan pencairan dana. Putusan tertulis disertai perhitungan menyusul mengikuti kompleksitas mandat; pencairan mengikuti '+t.nm+' — paling lama '+t.max+' (tercepat 45 hari kerja pada Tier 1) — sesuai Ketentuan Refund pusatperizinan.com, karena dana mengalir kembali dari pihak terkait (instansi, perbankan, mitra).','','Jumlah disetujui/diproses: '+money(d.jumlah,d.mataUang),'Rekening tujuan: '+d.bankNama+' a.n. '+d.bankPemilik,'','Hormat kami,','PT Top Konsultan Internasional — pusatperizinan.com',REFUND_EMAIL].join('\n');
+ window.location.href='mailto:'+encodeURIComponent(d.email)+'?subject='+encodeURIComponent('[PUTUSAN '+d.ticket+'] — '+STATUS[d.status])+'&body='+encodeURIComponent(body)}
+async function editBiaya(id){var db=getDb(),d=db.find(function(x){return x.id===id});if(!d)return;
+ var v=prompt('✏️ Biaya Terpakai — khusus ADMIN pusatperizinan.com\nBiaya resmi instansi/mitra yang sudah keluar & tidak dapat dikembalikan.\nTulis angka tanpa titik, mis. 500000:',String(d.biaya||''));
+ if(v===null)return;
+ if(LIVE_OK){
+  try{
+   var res=await fetch('/api/admin/refunds/'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({biaya:num(v),note:''})});
+   var j=await res.json();
+   if(res.ok&&j&&j.success){await loadDash();detail(id);return}
+   alert('Gagal menyimpan: '+((j&&j.error)||('HTTP '+res.status)));return;
+  }catch(e){alert('Server tidak terjangkau — belum tersimpan.');return}}
+ d.biaya=num(v);d.hist.push({ts:new Date().toISOString(),aksi:'Biaya Terpakai diisi admin → '+money(d.biaya,d.mataUang),catatan:''});
+ setDb(db);renderDash();detail(id)}
+
+/* ================= EXPORT / SAMPLE / WIPE ================= */
+function exportCSV(){var db=getDb();if(!db.length){alert('Database kosong.');return}
+ var cols=['ticket','tgl','jenis','nama','identitas','npwp','email','wa','alamat','layanan','layananManual','tier','negara','spk','mataUang','nilai','dibayar','metode','alasan','tahap','jumlah','biaya','bankPemilik','bankNama','bankNo','bankCabang','bankNegara','bankSwift','status','tolakAlasan'];
+ var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+ var csv=cols.map(q).join(',')+'\n'+db.map(function(d){return cols.map(function(c){return q(d[c])}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='database-refund-pusatperizinan.csv';a.click()}
+function loadSample(){var now=Date.now(),s=[
+ {id:'s1',ticket:'REF-2026-001',tgl:new Date(now-9*864e5).toISOString(),jenis:'Badan Usaha',nama:'PT Maju Bersama Nusantara (contoh)',identitas:'NIB 8120012345678',npwp:'01.234.567.8-901.000',email:'finance@majubersama.co.id',wa:'+62 812-3456-7890',alamat:'Jl. Jenderal Sudirman Kav. 52, Jakarta Selatan',layanan:'Persetujuan Lingkungan (AMDAL/UKL-UPL/SPPL)',layananId:'D7',grup:'Perizinan Domestik',tier:2,negara:'',mataUang:'IDR',spk:'SPK/2026/MBN/017',tglSpk:'2026-10-15',nilai:45000000,dibayar:22500000,metode:'Transfer Bank',tglBayar:'2026-10-16',alasan:'Pembatalan saat pekerjaan berjalan',tahap:'T2 — Dokumen/analisis telah disusun',jumlah:11000000,biaya:3500000,jelaskan:'Proyek ditunda oleh manajemen pusat.',bankPemilik:'PT Maju Bersama Nusantara',bankNama:'BCA',bankJenis:'Giro',bankNo:'1234567890',bankCabang:'Jakarta Kuningan',bankNegara:'Indonesia',bankSwift:'',lampiran:['Bukti transfer pembayaran','Surat Perjanjian / SPK'],status:'KT',hist:[{ts:new Date(now-9*864e5).toISOString(),aksi:'Pengajuan diterima',catatan:''},{ts:new Date(now-7*864e5).toISOString(),aksi:'Status → Putusan Tertulis Terkirim',catatan:'Putusan tertulis + rincian perhitungan terkirim.'}]},
+ {id:'s2',ticket:'REF-2026-002',tgl:new Date(now-4*864e5).toISOString(),jenis:'Perorangan',nama:'Andi Wirawan (contoh)',identitas:'3175012345678901',npwp:'',email:'andi.w@email.com',wa:'+62 878-1111-2222',alamat:'Bandung',layanan:'Legalisasi Kemenlu & Apostille',layananId:'L1',grup:'Lintas Negara',tier:3,negara:'Belanda',mataUang:'IDR',spk:'SPK/2026/AW/104',tglSpk:'2026-11-10',nilai:8500000,dibayar:8500000,metode:'Transfer Bank',tglBayar:'2026-11-11',alasan:'Kelebihan bayar / pembayaran ganda / kesalahan tagihan',tahap:'T0 — Pekerjaan belum dimulai',jumlah:4250000,biaya:0,jelaskan:'Tagihan terbayar dua kali pada tanggal yang sama.',bankPemilik:'Andi Wirawan',bankNama:'Mandiri',bankJenis:'Tabungan',bankNo:'1300011223344',bankCabang:'Bandung Dago',bankNegara:'Indonesia',bankSwift:'',lampiran:['Bukti transfer pembayaran'],status:'AJ',hist:[{ts:new Date(now-4*864e5).toISOString(),aksi:'Pengajuan diterima via email',catatan:''}]},
+ {id:'s3',ticket:'REF-2026-003',tgl:new Date(now-30*864e5).toISOString(),jenis:'Badan Usaha',nama:'PT Global Trade Asia (contoh)',identitas:'NIB 8120098765432',npwp:'02.987.654.3-210.000',email:'corporate@globaltrade.co.id',wa:'+62 811-9999-8888',alamat:'Surabaya',layanan:'Ekspansi Multi-Yurisdiksi (≥2 negara)',layananId:'L10',grup:'Lintas Negara',tier:5,negara:'Malaysia; Uni Emirat Arab',mataUang:'USD',spk:'SPK/2026/GTA/003',tglSpk:'2026-08-01',nilai:320000000,dibayar:160000000,metode:'Transfer Bank',tglBayar:'2026-08-03',alasan:'Perizinan tidak dapat diproses (regulasi / kuota / dokumen negara tujuan)',tahap:'T3 — Berkas telah diajukan ke instansi/mitra',jumlah:68000000,biaya:64000000,jelaskan:'Kuota lisensi negara tujuan ditutup oleh regulator.',bankPemilik:'PT Global Trade Asia',bankNama:'CIMB Niaga',bankJenis:'Rekening Koran',bankNo:'8001122334455',bankCabang:'Surabaya Pusat',bankNegara:'Indonesia',bankSwift:'BNIAIDJA',lampiran:['Surat Perjanjian / SPK','Korespondensi email / WA terkait'],status:'ST',hist:[{ts:new Date(now-30*864e5).toISOString(),aksi:'Pengajuan diterima',catatan:''},{ts:new Date(now-27*864e5).toISOString(),aksi:'Status → Putusan Tertulis Terkirim',catatan:''},{ts:new Date(now-20*864e5).toISOString(),aksi:'Status → Disetujui (ACC)',catatan:'Disetujui sebagian sesuai milestone; menunggu rekonsiliasi dana mitra luar negeri.'}]}];
+ var db=getDb();s.forEach(function(x){if(!db.some(function(d){return d.ticket===x.ticket}))db.unshift(x)});setDb(db);renderDash();alert('✅ 3 data contoh dimuat. Gunakan 🗑️ Kosongkan untuk menghapus semuanya.')}
+function wipe(){if(confirm('Hapus SEMUA data pengajuan di perangkat ini? Tindakan ini tidak dapat dibatalkan.')){setDb([]);renderDash()}}
+
+/* ================= TERMS RENDER ================= */
+function renderTier(){var h='';Object.keys(TIERS).forEach(function(k){var t=TIERS[k];h+='<div class="tier"><b>'+esc(t.nm)+'</b><div class="max">'+esc(t.max)+'</div><p>'+esc(t.desc)+'</p></div>'});$i('tierGrid').innerHTML=h}
+function renderStage(){var h='<thead><tr><th>Kode</th><th>Tahapan Pekerjaan</th><th>Indikasi Nilai Refund</th><th>Ketentuan</th></tr></thead><tbody>';
+ STAGES.forEach(function(s){h+='<tr><td><span class="tbadge">'+s.k+'</span></td><td><b>'+esc(s.n)+'</b></td><td><b style="color:var(--acc)">'+s.p+'%</b> dari dana jasa</td><td>'+esc(s.t)+'</td></tr>'});$i('stageTbl').innerHTML=h+'</tbody>'}
+function renderMatrix(){var q=($i('qSvc').value||'').toLowerCase(),h='<thead><tr><th>Layanan</th><th>Kelompok</th><th>Tier</th><th>Pencairan Paling Lama</th><th>Syarat Kunci</th><th>Biaya Tidak Dikembalikan</th></tr></thead><tbody>';
+ SERVICES.forEach(function(s){if(q&&(s.n+' '+s.g).toLowerCase().indexOf(q)===-1)return;
+  h+='<tr><td><b>'+esc(s.n)+'</b></td><td>'+esc(s.g)+'</td><td><span class="tbadge">Tier '+s.t+'</span></td><td style="white-space:nowrap"><b>'+esc(TIERS[s.t].max)+'</b></td><td>'+esc(s.s)+'</td><td>'+esc(s.nr)+'</td></tr>'});
+ $i('svcTbl').innerHTML=h+'</tbody>'}
+
+/* ================= INIT ================= */
+(function migrate(){var db=getDb(),ch=false;db.forEach(function(d){if(!d.id){d.id='m'+Date.now()+Math.random().toString(36).slice(2,6);ch=true}
+ if(!d.hist)d.hist=[{ts:d.tgl||new Date().toISOString(),aksi:'Pengajuan diterima',catatan:''}]});if(ch)setDb(db)})();
+(function init(){
+ // Dropdown layanan: 26 layanan unggulan + SELURUH 1.559 kode KBLI 2025 (21 seksi A–U, Peraturan BPS No. 7/2025) + opsi tulis manual
+ var svcG='',curG='';
+ SERVICES.forEach(function(s){if(s.g!==curG){if(curG)svcG+='</optgroup>';curG=s.g;svcG+='<optgroup label="'+s.g+'">'}svcG+='<option value="'+s.id+'">'+s.n+'</option>'});
+ svcG+='</optgroup>';
+ var KB=(typeof KBLI2025!=='undefined')?KBLI2025:[],kbliT=null,KBLI_FULL='';
+ function kbliFull(){if(KBLI_FULL)return KBLI_FULL;
+  var bySec={},order=[];
+  KB.forEach(function(e){if(!bySec[e[2]]){bySec[e[2]]=[];order.push(e[2])}bySec[e[2]].push(e)});
+  order.forEach(function(s){KBLI_FULL+='<optgroup label="KBLI 2025 · Seksi '+s+' — '+(KBLI2025_SECTIONS[s]||'')+'">';
+   bySec[s].forEach(function(e){KBLI_FULL+='<option value="K-'+e[0]+'">'+e[0]+' — '+e[1]+'</option>'});
+   KBLI_FULL+='</optgroup>'});
+  return KBLI_FULL}
+ function manualOpt(){return '<option value="M">✍️ Lainnya — Tulis Manual (di luar daftar)</option>'}
+ $i('f_layanan').innerHTML='<option value="">— Pilih layanan —</option>'+svcG+(KB.length?kbliFull():'')+manualOpt();
+ // Dropdown SELURUH mata uang dunia (ISO 4217 via Intl/ICU browser — offline & selalu mutakhir); 20 terpopuler di grup atas
+ (function(){
+  var codes;
+  try{codes=Intl.supportedValuesOf('currency').filter(function(c){return !CUR_SPECIAL[c]})}
+  catch(e){codes=CUR_MAJOR.slice()}
+  CUR_CODES=codes;
+  var dn=null;try{dn=new Intl.DisplayNames(['id'],{type:'currency'})}catch(e){}
+  function opt(c){var nm=c;try{if(dn)nm=dn.of(c)||c}catch(e){}
+   return '<option value="'+c+'">'+c+' — '+esc(nm)+'</option>'}
+  var html='<optgroup label="Paling Sering Dipakai">';
+  CUR_MAJOR.forEach(function(c){if(codes.indexOf(c)>-1)html+=opt(c)});
+  html+='</optgroup><optgroup label="Seluruh Mata Uang Dunia — ISO 4217">';
+  codes.filter(function(c){return CUR_MAJOR.indexOf(c)<0}).sort().forEach(function(c){html+=opt(c)});
+  html+='</optgroup>';
+  $i('f_mataUang').innerHTML=html;
+  $i('f_mataUang').value='IDR';
+  $i('f_mataUang').addEventListener('change',curLabels);
+  curLabels()})();
+ // Kolom nominal: titik ribuan gaya Rupiah otomatis sambil mengetik (10000 → 10.000,-)
+ ['f_nilai','f_bayar','f_jumlah'].forEach(function(id){var e=$i(id);e.addEventListener('input',moneyInputFmt);if(e.value)moneyFmtEl(e)});
+ REASONS.forEach(function(r,i){$i('reasonBox').insertAdjacentHTML('beforeend','<label class="radio-opt"><input type="radio" name="alasan" value="'+r+'" onchange="this.closest(\'.radio-opt\').classList.add(\'on\');this.parentNode.parentNode.querySelectorAll(\'.radio-opt\').forEach(function(x){if(x.contains(this))return;x.classList.remove(\'on\')},this);saveDraft()"><span>'+r+'</span></label>')});
+ STAGES.forEach(function(s){$i('f_tahap').insertAdjacentHTML('beforeend','<option value="'+s.k+' — '+s.n+'">'+s.k+' — '+s.n+'</option>')});
+ $i('f_tahap').addEventListener('change',function(){var k=this.value.split(' — ')[0],st=STAGES.find(function(x){return x.k===k});
+  if(st){$i('tahapHint').innerHTML='<b style="color:var(--acc)">Indikasi '+st.p+'%</b> — '+st.t;
+   var bayar=num($i('f_bayar').value);
+   if(!document.activeElement.isSameNode($i('f_jumlah'))&&num($i('f_jumlah').value)===0&&bayar>0){$i('f_jumlah').value=fmtMoneyVal(Math.max(0,Math.round(bayar*st.p/100)))}}saveDraft()});
+ LAMPS.forEach(function(l){var k=lampKey(l);$i('lampBox').insertAdjacentHTML('beforeend','<label class="chk"><input type="checkbox" id="l_'+k+'"><span>'+l+'</span></label>')});
+ $i('f_layanan').addEventListener('change',function(){var o=svcById(this.value);
+  if(o){var isi='<b style="color:var(--acc)">'+TIERS[o.t].nm+'</b> — pencairan paling lama <b>'+TIERS[o.t].max+'</b>.'+TIERS[o.t].desc;
+   if(o.g==='KBLI 2025')isi+='<br><span style="color:var(--mut)">Kode KBLI 2025 (Peraturan BPS No. 7/2025) terpilih sebagai bidang usaha — penjadwalan memakai Tier 2 standar dan dipastukan pada verifikasi administratif.</span>';
+   if(o.g==='Lainnya (Manual)')isi+='<br><span style="color:var(--mut)">Layanan tulis manual di luar daftar — lengkapi kolom yang tersedia; tier standar dipastukan pada verifikasi administratif.</span>';
+   $i('tierHint').innerHTML=isi;
+   $i('w_negara').style.display=o.g==='Lintas Negara'?'block':'none';if(o.g!=='Lintas Negara')$i('f_negara').value=''}
+  else{$i('tierHint').innerHTML='';$i('w_negara').style.display='none'}
+  $i('w_manual').style.display=this.value==='M'?'block':'none';saveDraft()});
+ // Pencarian cepat layanan/KBLI — saat kosong, dropdown memuat SELURUH 1.559 kode KBLI 2025
+ function kbliMatch(e,tok,q){var kodeC=(q&&!tok.length)?e[0].indexOf(q)===0:false,semua=true,judulC=false;
+  if(tok.length){var jd=e[1].toLowerCase();judulC=jd.indexOf(q)>=0;
+   for(var t2=0;t2<tok.length;t2++){if(jd.indexOf(tok[t2])<0&&e[0].indexOf(tok[t2])<0){semua=false;break}}}
+  else judulC=q&&e[1].toLowerCase().indexOf(q)>=0;
+  return kodeC||judulC||semua}
+ function kbliFilter(raw){var q=(raw||'').trim().toLowerCase(),tok=q.split(/\s+/).filter(function(x){return x}),
+  sel=$i('f_layanan'),keep=sel.value,hint=$i('kbliHint'),
+  html='<option value="">'+(q?'— Pilih layanan / kode KBLI —':'— Pilih layanan —')+'</option>'+svcG;
+  if(q&&KB.length){var res=[],total=0;
+   for(var i=0;i<KB.length;i++){var e=KB[i];
+    if(kbliMatch(e,tok,q)){total++;if(res.length<60)res.push(e)}}
+   if(res.length){html+='<optgroup label="KBLI 2025 — hasil pencarian">';
+    res.forEach(function(e){html+='<option value="K-'+e[0]+'">'+e[0]+' — '+e[1]+' · seksi '+e[2]+'</option>'});
+    html+='</optgroup>';
+    hint.style.display='block';
+    hint.innerHTML='<b style="color:var(--acc)">'+(total>res.length?'Menampilkan '+res.length+' dari '+total+' kode':'Total '+total+' kode')+'</b> cocok. Seluruh 1.559 kode KBLI 2025 resmi (Peraturan BPS No. 7/2025) dapat diajukan refund.'}
+   else{hint.style.display='block';hint.innerHTML='Tidak ada kode KBLI 2025 yang cocok dengan "<b>'+esc(q)+'</b>" — coba kata kunci lain, atau pilih <b>Lainnya — Tulis Manual</b> di dropdown.'}}
+  else{hint.style.display='none';if(KB.length)html+=kbliFull()}
+  html+=manualOpt();
+  sel.innerHTML=html;if(keep)sel.value=keep}
+ $i('f_kbliCari').addEventListener('input',function(){clearTimeout(kbliT);var v=this.value;kbliT=setTimeout(function(){kbliFilter(v)},140)});
+ document.querySelectorAll('#formCard input,#formCard textarea,#formCard select').forEach(function(e){e.addEventListener('change',saveDraft);e.addEventListener('blur',saveDraft)});
+ ['f_tahap','f_layanan'].forEach(function(x){$i(x).addEventListener('change',saveDraft)});
+ ['p1','p2','p3','p4'].forEach(function(x){$i(x).addEventListener('change',saveDraft)});
+ try{var dr=JSON.parse(localStorage.getItem('ppref_draft'));if(dr&&dr.nama){var map={f_nama:dr.nama,f_npwp:dr.npwp,f_email:dr.email,f_wa:dr.wa,f_alamat:dr.alamat,f_negara:dr.negara,f_spk:dr.spk,f_tglSpk:dr.tglSpk,f_nilai:dr.nilai?fmtMoneyVal(dr.nilai):'',f_bayar:dr.dibayar?fmtMoneyVal(dr.dibayar):'',f_jumlah:dr.jumlah?fmtMoneyVal(dr.jumlah):'',f_jelaskan:dr.jelaskan,f_bankPemilik:dr.bankPemilik,f_bankNama:dr.bankNama,f_bankNo:dr.bankNo,f_bankCabang:dr.bankCabang,f_bankSwift:dr.bankSwift};
+  Object.keys(map).forEach(function(k){if(map[k])$i(k).value=map[k]});
+  if(dr.identitas){if(dr.jenis==='Badan Usaha'){var bi=document.querySelector('#w_nib input');if(bi)bi.value=dr.identitas}else $i('f_identitas').value=dr.identitas}
+  if(dr.jenis)setPemohon(dr.jenis==='Badan Usaha'?'badan':'perorangan');
+  if(dr.mataUang)$i('f_mataUang').value=dr.mataUang;
+  curLabels();
+  if(dr.layananId){$i('f_layanan').value=dr.layananId;
+   if(dr.layananId==='M'&&dr.layananManual){$i('f_layananManual').value=dr.layananManual;$i('w_manual').style.display='block'}}}}catch(e){}
+ if(sessionStorage.getItem('ppref_auth')==='1'){$i('gate').style.display='none';$i('dashBody').style.display='block';LIVE_OK=true;renderDash();maybeShowLocal();
+  if(LIVE_POLL)clearInterval(LIVE_POLL);LIVE_POLL=setInterval(function(){if($i('v-dash').classList.contains('on')&&document.hidden===false)loadDash()},30000)}
+})();
+</script>
+</body>
+</html>

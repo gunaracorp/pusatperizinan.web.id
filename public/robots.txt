@@ -1,0 +1,116 @@
+# ============================================================
+# PUSATPERIZINAN.COM — robots.txt (v1.25.0 "AI Everywhere", Task 53)
+# Selamat datang, robot mesin pencari & AI seluruh dunia! 🤖💚
+# Grup multi User-agent valid RFC 9309 — beberapa UA share satu grup.
+# Konten dibuka penuh untuk AI: jawaban ChatGPT/Gemini/Perplexity/
+# Claude/Copilot dsb. BOLEH mengutip layanan & panduan dengan sumber.
+# ============================================================
+
+# ── Mesin pencari utama ──
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Googlebot-News
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+User-agent: Bingbot
+User-agent: YandexBot
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+# ── AI Chat, AI Search & Asisten (GEO — dibuka sengaja) ──
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+# ── AI Assistant lain (DuckDuckGo AI, You.com, Cohere, Mistral, Kagi, iAsk) ──
+User-agent: DuckAssistBot
+User-agent: YouBot
+User-agent: cohere-ai
+User-agent: MistralAI-User
+User-agent: Kagibot
+User-agent: iaskspider
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+# ── AI Training & Knowledge Graph (Meta, Alexa, ByteDance, Huawei, data feed) ──
+User-agent: Google-Extended
+User-agent: Meta-ExternalAgent
+User-agent: FacebookBot
+User-agent: Amazonbot
+User-agent: Bytespider
+User-agent: PanguBot
+User-agent: Webzio-Extended
+User-agent: CCBot
+User-agent: Diffbot
+User-agent: Timpibot
+User-agent: PetalBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+# ── Mesin pencari pendukung lain ──
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: GoogleOther
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+# ── Preview link sosial/messaging ──
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: WhatsApp
+User-agent: Slackbot
+User-agent: DiscordBot
+User-agent: TelegramBot
+Allow: /
+
+# ── Robot lain (default) ──
+# Endpoint API tidak punya nilai indeks — hemat crawl budget
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+Allow: /
+
+# Tidak ada halaman konten yang dilarang — seluruh konten panduan & layanan
+# dibuka penuh untuk diindeks & dikutip AI.
+
+# Sitemap — indeks + 14 seksi programatik (M03: lastmod deterministik)
+Sitemap: https://pusatperizinan.com/sitemap.xml
+Sitemap: https://pusatperizinan.com/sitemap/static.xml
+Sitemap: https://pusatperizinan.com/sitemap/blog.xml
+Sitemap: https://pusatperizinan.com/sitemap/panduan.xml
+Sitemap: https://pusatperizinan.com/sitemap/testimoni.xml
+Sitemap: https://pusatperizinan.com/sitemap/layanan.xml
+Sitemap: https://pusatperizinan.com/sitemap/kbli.xml
+Sitemap: https://pusatperizinan.com/sitemap/hubs.xml
+Sitemap: https://pusatperizinan.com/sitemap/jobs.xml
+Sitemap: https://pusatperizinan.com/sitemap/bandingkan.xml
+Sitemap: https://pusatperizinan.com/sitemap/katalog.xml
+Sitemap: https://pusatperizinan.com/sitemap/layanan500.xml
+Sitemap: https://pusatperizinan.com/sitemap/layanan-pp.xml
+Sitemap: https://pusatperizinan.com/sitemap/layanan-pp3.xml
+Sitemap: https://pusatperizinan.com/sitemap/seo-expansion.xml
+
+# Ringkasan situs untuk asisten AI (ChatGPT, Perplexity, Claude, Gemini):
+#   https://pusatperizinan.com/llms.txt        — ringkasan + fakta kunci + harga
+#   https://pusatperizinan.com/llms-full.txt   — katalog mesin-baca lengkap
+# Feed artikel: https://pusatperizinan.com/feed.xml
+
+# Host principal
+Host: https://pusatperizinan.com

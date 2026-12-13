@@ -1,0 +1,563 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.995 0.003 120);
+  --foreground: oklch(0.19 0.02 160);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.02 160);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.02 160);
+  /* Emerald brand — kemakmuran & kepercayaan */
+  --primary: oklch(0.548 0.135 163);
+  --primary-foreground: oklch(0.985 0.01 140);
+  --secondary: oklch(0.962 0.015 155);
+  --secondary-foreground: oklch(0.32 0.06 165);
+  --muted: oklch(0.965 0.008 130);
+  --muted-foreground: oklch(0.5 0.02 160);
+  --accent: oklch(0.955 0.03 150);
+  --accent-foreground: oklch(0.32 0.07 165);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.915 0.015 155);
+  --input: oklch(0.915 0.015 155);
+  --ring: oklch(0.596 0.145 163.225);
+  --chart-1: oklch(0.596 0.145 163.225);
+  --chart-2: oklch(0.769 0.188 70.08);
+  --chart-3: oklch(0.627 0.194 149.214);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.448 0.119 151.328);
+  /* Gold premium accent */
+  --gold: oklch(0.769 0.16 70.08);
+  --gold-foreground: oklch(0.32 0.08 75);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.19 0.02 160);
+  --sidebar-primary: oklch(0.548 0.135 163);
+  --sidebar-primary-foreground: oklch(0.985 0.01 140);
+  --sidebar-accent: oklch(0.962 0.015 155);
+  --sidebar-accent-foreground: oklch(0.32 0.06 165);
+  --sidebar-border: oklch(0.915 0.015 155);
+  --sidebar-ring: oklch(0.596 0.145 163.225);
+}
+
+.dark {
+  --background: oklch(0.17 0.015 160);
+  --foreground: oklch(0.975 0.005 140);
+  --card: oklch(0.215 0.02 160);
+  --card-foreground: oklch(0.975 0.005 140);
+  --popover: oklch(0.215 0.02 160);
+  --popover-foreground: oklch(0.975 0.005 140);
+  --primary: oklch(0.696 0.17 162.48);
+  --primary-foreground: oklch(0.16 0.02 160);
+  --secondary: oklch(0.269 0.02 160);
+  --secondary-foreground: oklch(0.975 0.005 140);
+  --muted: oklch(0.269 0.02 160);
+  --muted-foreground: oklch(0.708 0.02 155);
+  --accent: oklch(0.28 0.03 160);
+  --accent-foreground: oklch(0.975 0.005 140);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.696 0.17 162.48);
+  --gold: oklch(0.82 0.16 80);
+  --gold-foreground: oklch(0.25 0.06 75);
+  --sidebar: oklch(0.215 0.02 160);
+  --sidebar-foreground: oklch(0.975 0.005 140);
+  --sidebar-primary: oklch(0.696 0.17 162.48);
+  --sidebar-primary-foreground: oklch(0.16 0.02 160);
+  --sidebar-accent: oklch(0.269 0.02 160);
+  --sidebar-accent-foreground: oklch(0.975 0.005 140);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.696 0.17 162.48);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Jaring pengaman horizontal-overflow (audit CWV): konten programatik
+       (testimoni pengguna, dsb.) dapat membawa token tak-terputus yang
+       memaksa lebar layout. `clip` tidak membuat scroll container sehingga
+       position:sticky & scroll-behavior tetap bekerja (beda dari `hidden`). */
+    overflow-x: clip;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ============================================================
+   PUSATPERIZINAN.COM — Custom Styles
+   ============================================================ */
+
+/* Hero gradient — emerald premium dengan subtle pattern */
+.hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 60% at 70% -10%, oklch(0.75 0.14 155 / 0.25), transparent),
+    radial-gradient(ellipse 60% 50% at 10% 110%, oklch(0.82 0.15 80 / 0.12), transparent),
+    linear-gradient(180deg, oklch(0.975 0.02 155) 0%, oklch(0.995 0.005 130) 100%);
+}
+
+.dark .hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 60% at 70% -10%, oklch(0.55 0.12 155 / 0.3), transparent),
+    radial-gradient(ellipse 60% 50% at 10% 110%, oklch(0.5 0.1 80 / 0.1), transparent),
+    linear-gradient(180deg, oklch(0.19 0.02 160) 0%, oklch(0.17 0.015 160) 100%);
+}
+
+/* Kartu glassmorphism premium */
+.glass-card {
+  background: oklch(1 0 0 / 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.596 0.145 163.225 / 0.12);
+}
+
+.dark .glass-card {
+  background: oklch(0.25 0.02 160 / 0.7);
+  border: 1px solid oklch(0.696 0.17 162.48 / 0.2);
+}
+
+/* Text gradient emerald-gold */
+.text-gradient-brand {
+  background: linear-gradient(100deg, oklch(0.508 0.118 165.612) 20%, oklch(0.627 0.194 149.214) 55%, oklch(0.66 0.15 75) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Animasi float untuk elemen hero */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: float 6s ease-in-out 1.2s infinite;
+}
+
+/* Marquee untuk logo/sektor berjalan */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+
+/* Pulse ring untuk tombol WA floating */
+/* PERF-11: pulse-ring kini composited — cincin = pseudo-element statis
+   yang di-scale (transform) + fade (opacity), BUKAN animasi box-shadow
+   yang memicu repaint tiap frame (Insight PSI: "Avoid non-composited
+   animations — 4 animated elements found"). Visual identik. */
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.5; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.animate-pulse-ring {
+  position: relative;
+}
+.animate-pulse-ring::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px oklch(0.696 0.17 162.48 / 0.5);
+  animation: pulse-ring 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+
+/* Custom scrollbar (webkit + fallback Firefox) */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.596 0.145 163.225 / 0.35) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: oklch(0.596 0.145 163.225 / 0.35);
+  border-radius: 999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.596 0.145 163.225 / 0.6);
+}
+
+/* Grid pattern halus untuk section tertentu */
+.pattern-grid {
+  background-image:
+    linear-gradient(oklch(0.596 0.145 163.225 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.596 0.145 163.225 / 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Shimmer effect untuk badge premium — PERF-11: sweep background-position
+   memicu repaint tiap frame (Insight PSI "non-composited animations").
+   Diganti denyut opacity pada gradien statis — tetap compositor-only. */
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.animate-shimmer {
+  background: linear-gradient(
+    110deg,
+    oklch(0.769 0.16 70.08) 40%,
+    oklch(0.95 0.12 85) 50%,
+    oklch(0.769 0.16 70.08) 60%
+  );
+  background-size: 200% auto;
+  animation: shimmer 3s ease-in-out infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ============================================================
+   MOTION SYSTEM — Task 6-a (Sistem Animasi Compositor-Only)
+   Semua keyframes HANYA menganimasikan transform & opacity
+   → berjalan di compositor thread, nol layout thrashing.
+   ============================================================ */
+
+/* Entrance CSS murni — untuk server components (stats-bar, dll.).
+   --rise dapat dioverride per elemen (mis. 20px untuk bullet hero). */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 24px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Ambient aurora — drift halus GPU-friendly (transform-only) */
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-3%, 3%, 0) scale(0.96);
+  }
+}
+
+/* Kilau menyapu tombol CTA (dipicu hover via .btn-shine) */
+@keyframes shine-sweep {
+  from {
+    transform: translateX(-150%) skewX(-12deg);
+  }
+  to {
+    transform: translateX(250%) skewX(-12deg);
+  }
+}
+
+/* Utility entrance: fade-up dengan signature easing */
+.animate-fade-up {
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* PERF-11: entrance transform-only untuk elemen LCP (H1 hero).
+   Elemen SELALU terlihat (opacity tetap 1, hanya posisi naik) sehingga
+   LCP tercatat pada paint pertama — bukan setelah animasi berjalan.
+   Inilah akar LCP 4,9 detik di laporan PSI 06/12: H1 lama memakai
+   fade-up (mulai opacity:0) sehingga baru menjadi kandidat LCP ketika
+   animasinya benar-benar berjalan (element render delay 4.051 ms). */
+@keyframes rise-in {
+  from { transform: translateY(var(--rise, 16px)); }
+  to { transform: translateY(0); }
+}
+.animate-rise {
+  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Delay berantai untuk koreografi berurutan (stagger ~0.1s) */
+.reveal-1 { animation-delay: 0.1s; }
+.reveal-2 { animation-delay: 0.2s; }
+.reveal-3 { animation-delay: 0.3s; }
+.reveal-4 { animation-delay: 0.4s; }
+.reveal-5 { animation-delay: 0.5s; }
+.reveal-6 { animation-delay: 0.6s; }
+
+/* ============================================================
+   PERF-10: SISTEM MOTION ZERO-JS (pengganti framer-motion di
+   landing page) — seluruh entrance & marquee kini murni CSS.
+   Skor PSI mobile naik karena:
+   1. Hero tidak lagi disembunyikan framer-motion (opacity:0
+      menunggu hidrasi JS) → LCP tercatat saat CSS paint pertama.
+   2. ~100KB framer-motion + ratusan subscriber hydration
+      hilang dari chunk beranda → TBT turun drastis.
+   ============================================================ */
+
+/* Pop spring (sukses-check, ikon muncul) — pengganti motion spring scale */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.anim-pop {
+  animation: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Slide-in dari kiri (list roadmap/kursus email) */
+@keyframes fade-in-x {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.anim-in-x {
+  animation: fade-in-x 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scroll-reveal via IntersectionObserver (komponen <Reveal>):
+   - Hanya aktif bila JS hidup (html.js) — tanpa JS konten tetap
+     terlihat (progressive enhancement, aman untuk SEO & reader).
+   - Elemen mulai tersembunyi, mendapat .is-in saat masuk viewport,
+     transisi compositor-only (opacity + transform).
+   - --d  = delay stagger (s), --rise = jarak rise (px). */
+@keyframes io-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 20px)) scale(var(--pop, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.js .io-reveal:not(.is-in) {
+  opacity: 0;
+}
+.io-reveal.is-in {
+  animation: io-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0s);
+}
+
+/* Marquee dua arah (Kanal Resmi Pemerintah) — pengganti motion.x loop.
+   Durasi & arah diatur via kelas; konten diduplikasi 2× oleh JSX. */
+@keyframes marquee-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee-left {
+  animation: marquee-x 46s linear infinite;
+}
+.animate-marquee-right {
+  animation: marquee-x 46s linear infinite reverse;
+}
+
+/* Card lift — hover premium transform-only (pasangkan dengan
+   kelas shadow eksisting, mis. hover:shadow-xl) */
+.card-lift {
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+}
+
+/* Button shine — sapuan kilau saat hover tombol CTA utama */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  transform: translateX(-150%) skewX(-12deg);
+  pointer-events: none;
+}
+.btn-shine:hover::after {
+  animation: shine-sweep 0.8s ease;
+}
+
+/* PERF-13: pengganti framer-motion di chat-widget & notifikasi admin —
+   CSS murni, otomatis hormat prefers-reduced-motion via blok global. */
+
+/* Tombol chat pop-in spring (delay 1.2s; backwards agar tak terlihat
+   sebelum animasi dimulai — pengganti initial={{scale:0}} framer) */
+@keyframes chat-pop {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-chat-pop {
+  animation: chat-pop 0.45s 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* Panel chat masuk/keluar — durasi & kurva sama dengan framer lama
+   (0.22s; masuk ease-out, keluar ease-in + forwards agar tetap tersembunyi) */
+@keyframes chat-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes chat-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+.animate-chat-in {
+  animation: chat-panel-in 0.22s ease-out;
+}
+.animate-chat-out {
+  animation: chat-panel-out 0.22s ease-in forwards;
+}
+
+/* Bubble pesan masuk — fade-up halus, jalan tiap elemen ter-insert */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-msg-in {
+  animation: msg-in 0.25s ease-out;
+}
+
+/* Baris log admin masuk (opacity + y -8, 250ms — pengganti motion.div) */
+@keyframes notif-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-notif-in {
+  animation: notif-in 0.25s ease-out;
+}
+
+/* ============================================================
+   AKSESIBILITAS (WCAG 2.2)
+   ============================================================ */
+
+/* Fokus keyboard selalu terlihat jelas (2.4.11 Focus Not Obscured /
+   2.4.13 Focus Appearance) — fallback brand emerald bila var glow tak ada */
+:focus-visible {
+  outline: 2px solid var(--primary, #059669);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+/* Hormati preferensi pengguna: matikan semua animasi & transisi CSS.
+   (Semua animasi sitewide kini CSS murni — PERF-13: framer-motion dicabut) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* PERF-10: scroll-reveal langsung terlihat statis, marquee berhenti. */
+  .io-reveal {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation-play-state: paused !important;
+  }
+}

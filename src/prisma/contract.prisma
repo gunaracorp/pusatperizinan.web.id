@@ -1,0 +1,643 @@
+// use prisma-8
+
+model Lead {
+  id           String   @id @onCreate(cuid(2))
+  name         String
+  whatsapp     String
+  email        String?
+  businessType String   // jenis usaha: kuliner, konstruksi, retail, dll
+  businessDesc String?  // deskripsi singkat usaha
+  package      String?  // paket yang diminati: UMKM, Bisnis, Enterprise
+  source       String   @default("landing") // landing, chat, checker, popup
+  status       String   @default("NEW") // NEW, CONTACTED, CONSULTED, CLOSED_WON, CLOSED_LOST
+  estimatedValue Int    @default(0) // estimasi nilai kontrak (Rupiah)
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    temporal.updatedAt()
+  followUps    FollowUpLog[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Consultation: jadwal konsultasi yang dibooking
+model Consultation {
+  id         String   @id @onCreate(cuid(2))
+  leadId     String?
+  name       String
+  whatsapp   String
+  topic      String   // topik konsultasi
+  preferredDate String? // tanggal yang diinginkan
+  preferredTime String? // pagi/siang/sore/malam
+  method     String   @default("WA") // WA, Zoom, Meet, Kantor
+  status     String   @default("PENDING") // PENDING, CONFIRMED, DONE, CANCELLED
+  createdAt  DateTime @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@index([status])
+}
+
+// ChatMessage: log percakapan dengan AI Consultant
+model ChatMessage {
+  id        String   @id @onCreate(cuid(2))
+  sessionId String
+  role      String   // user / assistant
+  content   String
+  leadCaptured Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+// LicenseCheck: log penggunaan fitur Cek Izin AI
+model LicenseCheck {
+  id         String   @id @onCreate(cuid(2))
+  businessInput String  // deskripsi usaha yang diketik user
+  sector     String?  // sektor usaha
+  location   String?  // lokasi
+  scale      String?  // skala: mikro, kecil, menengah, besar
+  result     String?  // JSON hasil rekomendasi izin
+  whatsapp   String?  // WA yang ditinggalkan saat ambil hasil
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Subscriber: pendaftar kursus email 7 hari (lead nurturing engine)
+model Subscriber {
+  id        String   @id @onCreate(cuid(2))
+  name      String
+  email     String   @unique
+  whatsapp  String?
+  source    String   @default("email-course")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Testimonial: testimoni klien (bisa dikelola)
+model Testimonial {
+  id        String   @id @onCreate(cuid(2))
+  name      String
+  company   String?
+  role      String?
+  content   String
+  rating    Int      @default(5)
+  avatarSeed String?
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// DocumentCheck: log AI Cek Dokumen via upload foto (lead magnet Tier 2)
+model DocumentCheck {
+  id          String   @id @onCreate(cuid(2))
+  fileName    String   // nama file asli yang diupload
+  docCategory String   // konteks yang dipilih user: npwp, nib, ktp, paspor, sertifikat-standar, izin-edar, kontrak, auto
+  fileType    String   // image/jpeg, image/png, image/webp
+  fileSize    Int      // ukuran file dalam bytes
+  result      String?  // JSON hasil analisis AI (tanpa data pribadi mentah)
+  whatsapp    String?  // WA yang ditinggalkan saat ambil laporan lengkap
+  status      String   @default("NEW") // NEW, FOLLOWED_UP, CONVERTED
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+// RoadmapRequest: pengguna AI Roadmap Generator 12 bulan (lead premium)
+model RoadmapRequest {
+  id           String   @id @onCreate(cuid(2))
+  name         String
+  whatsapp     String
+  businessField String  // bidang usaha yang diketik user
+  province     String   // provinsi usaha
+  scale        String   // individu / umkm / perusahaan
+  capital      String   // range modal: <10jt, 10-50jt, 50-500jt, >500jt
+  plan         String?  // rencana tambahan: online/offline/ekspor
+  result       String?  // JSON roadmap dari AI
+  status       String   @default("NEW") // NEW, FOLLOWED_UP, CONVERTED
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+// NotificationSetting: konfigurasi kanal notifikasi real-time (Telegram / WhatsApp)
+// Token juga bisa diambil dari env (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, FONNTE_TOKEN) sbg fallback
+model NotificationSetting {
+  id               String   @id @onCreate(cuid(2))
+  telegramEnabled  Boolean  @default(false)
+  telegramBotToken String?  // token dari @BotFather
+  telegramChatId   String?  // chat id / channel id tujuan
+  whatsappEnabled  Boolean  @default(false)
+  whatsappProvider String   @default("fonnte") // fonnte | wablas
+  whatsappApiToken String?  // token API gateway WA
+  whatsappTarget   String?  // nomor HP tujuan (62xxx)
+  templateNewLead  String?  // template pesan dengan placeholder {{nama}} dst
+  updatedAt        temporal.updatedAt()
+}
+
+// Order: pesanan langsung bayar (checkout otomatis via gateway)
+// Harga SELALU diambil dari src/lib/pricing.ts di server — anti manipulasi.
+model Order {
+  id            String    @id @onCreate(cuid(2))
+  orderNo       String    @unique // INV-20261011-XXXXXX
+  serviceId     String    // id paket dari pricing.ts
+  serviceName   String
+  amount        Int       // Rupiah (server-side source of truth)
+  customerName  String
+  customerPhone String    // format 62xxx
+  customerEmail String?
+  notes         String?
+  provider      String    @default("manual") // midtrans | tripay | demo | manual
+  paymentMethod String?   // qris | briva | bcava | gopay | ...
+  paymentRef    String?   // snap token / tripay reference
+  checkoutUrl   String?   // URL halaman bayar provider
+  status        String    @default("PENDING") // PENDING | PAID | FAILED | EXPIRED | CANCELLED | CHALLENGE
+  rawPayload    String?   // JSON payload penting dari provider
+  paidAt        DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     temporal.updatedAt()
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([customerPhone])
+
+  recoveries RecoveryLog[]
+}
+
+// RecoveryLog: satu kirim pemulihan checkout terbengkalai (langkah 12 ROADMAP-99).
+// Sequence 3 langkah utk order status PENDING: 1 jam → 24 jam → 72 jam.
+// lane "lead"  = pesan langsung ke nomor pemesan via gateway WA (bila gateway aktif).
+// lane "admin" = reminder ke admin (Telegram/WA) berisi link halaman bayar 1-klik.
+// Idempoten per (orderId, step, lane) — sweep berulang tak pernah dobel kirim.
+// Sequence berhenti otomatis saat status order ≠ PENDING (lunas/batal/expired).
+model RecoveryLog {
+  id        String   @id @onCreate(cuid(2))
+  orderId   String
+  step      Int      // 1 = 1 jam · 2 = 24 jam · 3 = 72 jam
+  lane      String   // lead | admin
+  channel   String   // whatsapp | telegram
+  status    String   @default("sent") // sent | failed | skipped
+  message   String?  // pesan ter-render / pesan prefill wa.me
+  error     String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, step, lane])
+  @@index([createdAt])
+}
+
+// Post: artikel blog CMS — dikelola dari admin (Mission Control → Konten & SEO)
+// Digabung dengan artikel statis blog-content.ts saat render; DB menang bila slug sama.
+// Konten terstruktur (sections/faq/cta) disimpan sbg JSON string agar fleksibel.
+model Post {
+  id              String   @id @onCreate(cuid(2))
+  slug            String   @unique // URL /blog/{slug}
+  title           String
+  metaTitle       String?  // SEO title (fallback: title) — ideal 30-60 karakter
+  metaDescription String?  // SEO description (fallback: excerpt) — ideal 110-160
+  focusKeyword    String?  // kata kunci utk skor SEO live
+  keywords        String?  // dipisah koma — meta keywords + JSON-LD
+  category        String   @default("Panduan")
+  excerpt         String
+  readMinutes     Int      @default(5)
+  author          String   @default("Tim PusatPerizinan")
+  authorRole      String   @default("Konsultan Perizinan")
+  sections        String   @default("[]") // JSON [{heading, paragraphs[], bullets?[]}]
+  faq             String   @default("[]") // JSON [{question, answer}]
+  cta             String?  // JSON {text, anchor}
+  relatedArticles String?  // JSON string[] slug artikel terkait
+  relatedGuides   String?  // JSON string[] id panduan
+  status          String   @default("DRAFT") // DRAFT | PUBLISHED
+  noindex         Boolean  @default(false) // true = robots noindex (halaman tetap bisa diakses)
+  publishedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       temporal.updatedAt()
+
+  @@index([status])
+  @@index([updatedAt])
+}
+
+// FollowUpLog: satu kirim follow-up otomatis ke lead (langkah 6 ROADMAP-99).
+// Sequence 3 langkah utk lead status NEW yang belum dibalas: 24h → 48h → 72h.
+// lane "lead"  = pesan langsung ke nomor lead via gateway WA (bila gateway aktif).
+// lane "admin" = reminder ke admin (Telegram/WA) berisi link wa.me siap 1-klik.
+// Idempoten per (lead, step, lane) — sweep berulang tak pernah dobel kirim.
+model FollowUpLog {
+  id        String   @id @onCreate(cuid(2))
+  leadId    String
+  step      Int      // 1 = 24 jam · 2 = 48 jam · 3 = 72 jam
+  lane      String   // lead | admin
+  channel   String   // whatsapp | telegram
+  status    String   @default("sent") // sent | failed | skipped
+  message   String?  // pesan ter-render / pesan prefill wa.me
+  error     String?
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, step, lane])
+  @@index([createdAt])
+}
+
+// NotificationLog: riwayat pengiriman notifikasi (bahan feed real-time dashboard)
+model NotificationLog {
+  id        String   @id @onCreate(cuid(2))
+  leadId    String?  // id lead terkait (bila bukan uji coba)
+  leadName  String
+  leadWa    String
+  source    String   // landing | chat | roadmap | test
+  channel   String   // telegram | whatsapp | email
+  status    String   // sent | failed
+  message   String?  // pesan ter-render (dipakai ulang saat retry)
+  error     String?  // pesan error bila gagal
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+// EditorialSlot: satu sel kalender editorial blog (langkah 35) —
+// ritme 3×/minggu: Senin=Panduan, Rabu=Regulasi (berita), Jumat=Tips Pajak.
+// Siklus: PLANNED → DRAFTED (draft Post dibuat via CMS) → PUBLISHED; SKIPPED = topik dilewati.
+model EditorialSlot {
+  id           String   @id @onCreate(cuid(2))
+  weekStart    String   // ISO tanggal Senin minggu edisi (YYYY-MM-DD, WIB)
+  slotIndex    Int      // 0=Senin(Panduan) 1=Rabu(Regulasi) 2=Jumat(Tips Pajak)
+  pillar       String   // PANDUAN | REGULASI | PAJAK
+  title        String   // judul kerja topik (boleh diubah admin)
+  focusKeyword String?  // kata kunci fokus usulan (prefill skor SEO CMS)
+  keywords     String?  // kata kunci tambahan, dipisah koma
+  notes        String?  // sudut pandang / angle penulisan
+  status       String   @default("PLANNED") // PLANNED | DRAFTED | PUBLISHED | SKIPPED
+  postId       String?  // tautan ke Post CMS saat draft dibuat / terbit
+  createdAt    DateTime @default(now())
+  updatedAt    temporal.updatedAt()
+
+  @@unique([weekStart, slotIndex])
+  @@index([weekStart])
+  @@index([status])
+}
+
+// CurrencyRate: kurs mata uang Modul Multi-Currency (MODUL 2027 #1).
+// Konvensi: 1 unit `code` = rateToIdr Rupiah (basis IDR, rate selalu 1).
+// Harga & invoice resmi TETAP Rupiah — tabel ini hanya kurs TAMPILAN
+// untuk pengunjung internasional (investor PMA & pembeli lintas negara).
+// Diubah admin via PATCH /api/currency/rates; bila tabel kosong, API
+// fallback ke DEFAULT_CURRENCIES di src/lib/currency.ts.
+model CurrencyRate {
+  id        String   @id @onCreate(cuid(2))
+  code      String   @unique // ISO 4217: USD, SGD, CNY, JPY, ...
+  name      String   // US Dollar, dst
+  symbol    String   // $, S$, ¥, ...
+  locale    String   @default("en-US") // locale Intl.NumberFormat
+  rateToIdr Float    // 1 unit = rateToIdr IDR (kurs indikatif tampilan)
+  flag      String   @default("🏳️") // emoji bendera untuk switcher
+  zeroDecimals Boolean @default(false) // true = tanpa desimal (JPY)
+  isActive  Boolean  @default(true)
+  updatedAt temporal.updatedAt()
+
+  @@index([isActive])
+}
+
+// OrderEvent: satu entri progres kerja pada pesanan (langkah 15 ROADMAP-99).
+// Admin mencatat progres via Mission Control (POST /api/admin/orders/events);
+// klien memantau publik di /lacak (GET /api/order/track). Timeline halaman
+// lacak = data order nyata (createdAt, paidAt) + deret OrderEvent — progres
+// SELALU bersumber server, tidak pernah dibuat-buat di sisi client.
+model OrderEvent {
+  id        String   @id @onCreate(cuid(2))
+  orderNo   String   // INV-YYYYMMDD-XXXXXX (tanpa FK agar import lintas-DB bebas urutan)
+  stage     String   // VERIFIKASI | DIPROSES | DOKUMEN | SELESAI | CATATAN
+  message   String   // teks progres yang tampil ke klien
+  actor     String   @default("admin") // admin | sistem
+  createdAt DateTime @default(now())
+
+  @@index([orderNo, createdAt])
+}
+
+// SignatureRequest: dokumen kuasa elektronik di browser (langkah 14 ROADMAP-99).
+// Admin membuat permintaan → link unik /tanda-tangan/[id] dikirim ke klien
+// (WA/email) → klien tanda tangan canvas → PNG base64 tersimpan + jejak audit.
+// `id` cuid(2) berfungsi sebagai token akses (unguessable, pola sama dengan
+// halaman /payment/[orderNo] — noindex).
+model SignatureRequest {
+  id            String    @id @onCreate(cuid(2))
+  orderNo       String?   // opsional: ikat ke pesanan terkait
+  docTitle      String    @default("Surat Kuasa Pengurusan Perizinan")
+  signerName    String    // nama lengkap penanda tangan (yang diketik saat dibuat)
+  signerPhone   String?   // nomor WA penanda tangan (verifikasi manual admin)
+  signerRole    String    @default("Pemohon") // Pemohon | Penanggung Jawab | Pemilik Usaha
+  note          String?   // instruksi khusus dari admin untuk klien
+  status        String    @default("PENDING") // PENDING | SIGNED | VOID
+  signatureData String?   // PNG base64 (dataURL) — terisi setelah ditandatangani
+  signedAt      DateTime?
+  ip            String?   // jejak audit tanda tangan
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     temporal.updatedAt()
+
+  @@index([orderNo])
+  @@index([status])
+}
+
+// RefundTicket: satu pengajuan refund Sistem Refund Terpadu (/sistem-refund.html).
+// Formulir web kirim LANGSUNG ke POST /api/refund — tiket tercatat di server
+// dengan nomor resmi REF-YYYY-NNN (sequence server-side, bukan localStorage
+// perangkat), sehingga Dashboard ACC (GET/PATCH /api/admin/refunds) menampilkan
+// data LIVE tanpa alur "impor email" salin-tempel lagi. Email mailto tetap
+// tersedia sebagai salinan OPSIONAL untuk arsip pemohon, bukan jalur utama.
+// `hist` = JSON [{ts,aksi,catatan}] riwayat status; `biaya` = biaya terpakai
+// yang diisi admin; field tanggal SPK/bayar bertipe string (data formulir).
+model RefundTicket {
+  id            String   @id @onCreate(cuid(2))
+  ticket        String   @unique // REF-2026-001 — sequence server per tahun
+  jenis         String   // Perorangan | Badan Usaha
+  nama          String
+  identitas     String   // NIK / paspor / NIB / no. akta
+  npwp          String?
+  email         String
+  wa            String
+  alamat        String?
+  layanan       String
+  layananId     String?
+  grup          String?  // Perizinan Domestik | Lintas Negara | KBLI 2025 | Lainnya (Manual)
+  tier          Int      @default(2) // 1..5 — jadwal pencairan
+  negara        String?
+  mataUang      String   @default("IDR") // ISO 4217
+  layananManual String?
+  spk           String   // nomor surat perjanjian / SPK
+  tglSpk        String?
+  nilai         Int      @default(0) // nilai kontrak (satuan mataUang)
+  dibayar       Int      @default(0) // total sudah dibayar
+  metode        String?
+  tglBayar      String?
+  alasan        String
+  tahap         String   // "T0 — ..." s.d. "T5 — ..." (teks tahapan pekerjaan)
+  jumlah        Int      @default(0) // jumlah refund diminta
+  jelaskan      String?
+  bankPemilik   String
+  bankNama      String
+  bankJenis     String?
+  bankNo        String
+  bankCabang    String?
+  bankNegara    String   @default("Indonesia")
+  bankSwift     String?
+  lampiran      String   @default("[]") // JSON string[] lampiran disertakan
+  biaya         Int      @default(0) // biaya terpakai — diisi admin
+  tolakAlasan   String?
+  status        String   @default("AJ") // AJ | KT | ST | PC | DB | TJ
+  hist          String   @default("[]") // JSON [{ts,aksi,catatan}]
+  ip            String?  // jejak audit pengajuan
+  userAgent     String?
+  createdAt     DateTime @default(now())
+  updatedAt     temporal.updatedAt()
+
+  @@index([status])
+  @@index([email])
+}
+
+// FinalTestSubmission: jawaban Final Test rekrutmen Tim WFH (batch Senin
+// 7 Desember 2026). Disimpan permanen di database yang sama dengan data situs:
+// halaman test melakukan autosave berkala (status DRAFT) dan pengumpulan final
+// (status SUBMITTED). Satu baris per kandidat (unique per nomor ujian).
+model FinalTestSubmission {
+  id         String   @id @onCreate(cuid(2))
+  serial     String   @unique // nomor ujian kandidat: PPZ-FT-1207-XXXX
+  accessCode String             // kode akses yang dipakai (mis. PPZ-AMEL, PPZ-LULI)
+  name       String             // nama lengkap kandidat
+  whatsapp   String             // nomor WhatsApp aktif (dinormalisasi)
+  position   String             // jalur: create | medsos | cs
+  status     String   @default("DRAFT") // DRAFT (autosave) | SUBMITTED (final)
+  payload    String             // JSON lengkap state kandidat = mirror file jawaban .json
+  score      Int?               // skor akhir 0-100 — opsional, diisi HRD setelah penilaian
+  clientInfo String?            // user-agent ringkas (konteks integritas)
+  createdAt  DateTime @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================================
+// PP CONTENT OS — Tahap 1 (v1.43.0): fondasi konten database.
+// Semua model ADDITIVE — tidak ada tabel/model lama yang diubah.
+// Konten kompleks (features/faq/blocks) = JSON string + sanitasi
+// server-side (pola yang sama dengan model Post yang terbukti).
+// ============================================================
+
+// AdminUser: akun admin multi-user + role (mandat RBAC).
+// Tahap 1: model + infra saja — login produksi MASIH password tunggal
+// (admin-auth.ts). Switchover bertahap di Tahap 2: akun diisi → login baru
+// → password lama dimatikan. Tidak ada jalur lama dimatikan prematur.
+model AdminUser {
+  id           String    @id @onCreate(cuid(2))
+  email        String    @unique
+  name         String
+  passwordHash String    // scrypt node:crypto + salt per-user: "scrypt$N$salt$hash"
+  role         String    @default("EDITOR") // OWNER | ADMIN | EDITOR | SEO | CATALOG
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    temporal.updatedAt()
+
+  @@index([role])
+  @@index([isActive])
+}
+
+// AuditLog: jejak audit semua aksi admin (siapa / aksi apa / entitas mana /
+// kapan / konteks IP-UA). Mandat PP Content OS #9 — ditulis otomatis oleh
+// semua endpoint CMS baru (services/categories) sejak Tahap 1.
+model AuditLog {
+  id        String   @id @onCreate(cuid(2))
+  actor     String   @default("admin") // admin | email AdminUser | sistem
+  action    String   // CREATE | UPDATE | PUBLISH | UNPUBLISH | DELETE | LOGIN | SEED | ROLLBACK
+  entity    String   // Service | ServiceCategory | Post | ContentPage | ...
+  entityId  String?
+  summary   String?  // ringkasan manusiawi utk daftar audit
+  diff      String?  // JSON ringkas {field: {before, after}} utk field penting
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@index([actor])
+}
+
+// ServiceCategory: kategori layanan yang dikelola CMS (mandat B).
+// Layanan statis dari src/lib/catalog TIDAK disentuh — kategori DB hanya
+// untuk layanan DB (iri hanyalah namespace "cms").
+model ServiceCategory {
+  id          String  @id @onCreate(cuid(2))
+  slug        String  @unique
+  name        String
+  description String?
+  icon        String? // nama ikon lucide (opsional, dipilih dari daftar aman)
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+  services    Service[]
+  createdAt   DateTime @default(now())
+  updatedAt   temporal.updatedAt()
+}
+
+// Service: layanan katalog yang dikelola penuh dari Mission Control —
+// muncul di /layanan dan /layanan/{slug} TANPA rebuild (mandat #12).
+// Resolver publik memakai pola blog yang terbukti: DB menang untuk slug
+// baru; konten statis repo TIDAK diganti (URL terindeks aman — mandat #4).
+// Field JSON sanitasi server-side; harga di sini HANYA tampilan katalog —
+// harga checkout tetap server-side (pricing.ts → Tahap 4 bermigrasi).
+model Service {
+  id              String    @id @onCreate(cuid(2))
+  slug            String    @unique // /layanan/{slug} — slug baru, bukan pengganti slug statis
+  categoryId      String?
+  category        ServiceCategory? @relation(fields: [categoryId], references: [id])
+  title           String
+  subtitle        String?
+  summary         String    // ringkasan kartu katalog (1-2 kalimat)
+  description     String?   // deskripsi panjang, paragraf dipisah baris kosong
+  features        String    @default("[]")  // JSON string[] fitur/keuntungan
+  requirements    String    @default("[]")  // JSON string[] syarat dokumen
+  procedure       String    @default("[]")  // JSON string[] langkah proses (→ HowTo JSON-LD)
+  faq             String    @default("[]")  // JSON [{question, answer}] (→ FAQPage JSON-LD)
+  timeline        String?   // estimasi masa proses (teks bebas, mis. "3-5 hari kerja")
+  authority       String?   // instansi penerbit (mis. OSS, Kemenkumham)
+  priceFrom       Int?      // harga mulai (Rupiah) — tampilan katalog
+  promoPrice      Int?      // harga promo (tampilan) — checkout TIDAK dari sini
+  promoUntil      DateTime?
+  ctaText         String    @default("Konsultasi Sekarang")
+  ctaAnchor       String    @default("#konsultasi")
+  metaTitle       String?   // fallback: title
+  metaDescription String?   // fallback: summary
+  keywords        String?   // dipisah koma
+  noindex         Boolean   @default(false)
+  status          String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  featured        Boolean   @default(false)  // tampil di seksi unggulan hub
+  sortOrder       Int       @default(0)
+  publishedAt     DateTime?
+  createdBy       String    @default("admin")
+  prices          ServicePrice[]
+  createdAt       DateTime  @default(now())
+  updatedAt       temporal.updatedAt()
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([featured])
+}
+
+// ServicePrice: riwayat harga per layanan (mandat C — riwayat + approval
+// dasar). Setiap perubahan harga menulis baris baru (ACTIVE) dan menandai
+// baris sebelumnya SUPERSEDED — riwayat harga terjaga tanpa menghapus apa pun.
+model ServicePrice {
+  id            String    @id @onCreate(cuid(2))
+  serviceId     String
+  service       Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  normalPrice   Int       // harga normal (Rupiah)
+  promoPrice    Int?
+  promoUntil    DateTime?
+  note          String?   // alasan perubahan (audit)
+  status        String    @default("ACTIVE") // ACTIVE | SUPERSEDED
+  effectiveFrom DateTime  @default(now())
+  createdBy     String    @default("admin")
+  createdAt     DateTime  @default(now())
+
+  @@index([serviceId, status])
+}
+
+// ContentPage: halaman terstruktur Visual Page Builder (mandat D) —
+// TAHAP 1 hanya model fondasi; renderer blok & UI menyusul Tahap 7.
+// blocks = JSON [{type: hero|richtext|image|features|pricing|steps|faq|
+// testimonial|cta|related|...}] dengan validasi schema saat di-render.
+model ContentPage {
+  id              String    @id @onCreate(cuid(2))
+  slug            String    @unique
+  title           String
+  blocks          String    @default("[]") // JSON blok terstruktur
+  metaTitle       String?
+  metaDescription String?
+  noindex         Boolean   @default(false)
+  status          String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       temporal.updatedAt()
+
+  @@index([status])
+}
+
+// ContentRevision: snapshot revisi untuk riwayat + rollback (mandat #8).
+// Ditulis otomatis SEBELUM setiap update Service/ContentPage — snapshot JSON
+// payload lengkap baris lama. Rollback = tulis snapshot sebagai data baru
+// (tidak pernah menghapus riwayat).
+model ContentRevision {
+  id        String   @id @onCreate(cuid(2))
+  entity    String   // Service | ContentPage | Post
+  entityId  String
+  snapshot  String   // JSON payload lengkap baris SEBELUM diubah
+  note      String?  // catatan editor
+  createdBy String   @default("admin")
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+}
+
+// MediaAsset: metadata media — FILE FISIK di penyimpanan eksternal
+// (R2/S3/OSS via env), BUKAN folder build/deploy (mandat #10). Tahap 1:
+// model + katalog metadata; upload & konversi WebP/AVIF menyusul Tahap 6.
+model MediaAsset {
+  id        String  @id @onCreate(cuid(2))
+  url       String  @unique // URL absolut penyimpanan eksternal
+  provider  String  @default("external") // external | r2 | s3 | oss
+  fileName  String
+  mimeType  String
+  sizeBytes Int     @default(0)
+  width     Int?
+  height    Int?
+  alt       String? // wajib diisi di UI (aksesibilitas + SEO)
+  caption   String?
+  folder    String  @default("umum")
+  createdBy String  @default("admin")
+  createdAt DateTime @default(now())
+
+  @@index([folder])
+}
+
+// Redirect: redirect 301/308 yang dikelola CMS — tanpa ubah next.config.ts
+// dan tanpa deploy (mandat E). Dikonsumsi middleware/handler dinamis Tahap 5;
+// sejak Tahap 1 data redirect bisa diisi + diaudit dari admin.
+model Redirect {
+  id          String  @id @onCreate(cuid(2))
+  source      String  @unique // path lama, mis. /layanan-lama
+  destination String  // path/URL baru
+  permanent   Boolean @default(true) // true = 308, false = 307
+  note        String?
+  hits        Int     @default(0)
+  createdBy   String  @default("admin")
+  createdAt   DateTime @default(now())
+
+  @@index([source])
+}
+
+// MoEntry: register Master Operations (Task 75, v1.44.0) — baris data
+// operasional bisnis dari workbook "PusatPerizinan_Master_Operations"
+// (19 register: klien, prospek, proyek, tugas, invoice, keuangan, refund,
+// master harga, mitra, risiko, SOP, keluhan CAPA, follow-up, dll).
+// Kolom spesifik per register disimpan sebagai JSON terstruktur di `data`
+// (schema per register divalidasi di aplikasi — pola mandat PP Content OS).
+// Dikelola dari pusatperizinan.web.id (satu database dengan situs publik).
+model MoEntry {
+  id        String    @id @onCreate(cuid(2))
+  register  String    // klien | prospek | proyek | tugas | invoice | keuangan | refund | harga | mitra | risiko | sop | keluhan | followup | dokumen | legalitas | akun | perubahan
+  title     String    // label utama baris (nama klien / no invoice / judul SOP ...)
+  status    String    @default("AKTIF") // AKTIF | SELESAI | BATAL | ARSIP (interpretasi per register)
+  data      String    @default("{}") // JSON kolom sesuai definisi register
+  tags      String    @default("[]") // JSON string[]
+  dueDate   DateTime? // tenggat (tugas/invoice/proyek) — opsional
+  createdBy String    @default("admin")
+  createdAt DateTime  @default(now())
+  updatedAt temporal.updatedAt()
+
+  @@index([register, status])
+  @@index([register, title])
+  @@index([dueDate])
+}
