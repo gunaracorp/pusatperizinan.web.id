@@ -36,3 +36,21 @@ Work Log:
 
 Stage Summary:
 - v1.1.0 — Mission Control berlapis perisai: gate login & 2 endpoint PII ditutup, login ber-throttle, scheduler liar dimatikan (anti dobel-kirim lintas-app), config bersih dari warisan, tiga sumber versi kini satu kebenaran (version.ts → ver.json → /api/version), env terdokumentasi penuh. Owner WAJIB: (1) revoke token GitHub yang dibagikan di percakapan, (2) set ADMIN_SECRET ≥ 32 karakter + REVALIDATE_SECRET sama dengan repo publik, (3) ganti 6 password default setelah login pertama.
+
+---
+
+Task ID: 77
+Agent: Z.ai Code (main agent — Master Polymath mode)
+Task: Eksekusi RENCANA ARSITEKTUR sisi dashboard (disetujui owner) — P3 sender (webhook blog + batch revalidate), P5 kredensial (nol password di repo), P6 gate kontrak & lockfile. Sinkron 1:1 dengan rilis v1.46.0 repo publik.
+
+Work Log:
+- I-03 WEBHOOK BLOG: /api/admin/posts (create-PUBLISHED) & /api/admin/posts/[id] (update apapun termasuk unpublish + delete dgn slug diambil sebelum hapus) kini memanggil pingMainRevalidate(["/blog", "/blog/<slug>"]) via after() — dulu HANYA IndexNow sehingga cache /blog/<slug> di pusatperizinan.com basi sampai ISR 300 s (pengunjung lihat artikel basi/hilang ±5 menit)
+- I-04 SITE-SYNC REWRITE: batching chunk 50 (dulu slice(0,50) membuang path ke-51+ diam-diam — cache halaman itu basi); secret kosong → console.warn eksplisit (fallback ISR tetap disebut); HTTP gagal / jaringan gagal → warn per batch + total; sukses → log jumlah path; tetap non-blocking (publish tidak pernah gagal karenanya), timeout 5 s/batch dipertahankan
+- I-01 KREDENSIAL: DEFAULT_ADMIN_USERS TIDAK lagi memuat password (struktur akun saja); resolveSeedPasswords() — env ADMIN_SEED_PASSWORDS (JSON per username, min 8 karakter, direkomendasikan) atau crypto.randomBytes base64url dicetak SEKALI ke log [ADMIN-SEED]; ensureAdminUsersSeeded memakai resolver itu; akun lama di DB TIDAK terpengaruh (seed hanya saat tabel kosong); README (§ setup, §05, langkah RBAC) dibersihkan dari 6 password literal; .env.example +ADMIN_SEED_PASSWORDS + catatan REVALIDATE_SECRET
+- P6 CONTRACT: sinkron 1:1 dengan publik (hash 299751c7... sama di kedua repo); CI workflow + step "Cross-repo contract hash gate" (bandingkan sha256 vs repo kanonik publik; beda = gagal) + fix YAML pull_request.branches rusak ("ain]" → "[main]")
+- P0 LOCKFILE: .gitignore tidak lagi menolak package-lock.json — lockfile riil ikut commit (build Vercel/CI reproducible)
+- VERSIONING 6 titik sinkron v1.2.0 "Sinkron Penuh": version.ts (APP_VERSION, RELEASE_NAME, RELEASE_DATE 2026-12-14, +entri Task 77) · package.json 1.2.0 · scripts/ver.json (current 1.2.0, history +entri, total 3) · CHANGELOG seksi [1.2.0] · WORKLOG (entri ini) · STATE.md
+- QA BUKTI: tsc --noEmit 0 error full project · eslint . 0 temuan · npm install + prisma contract emit OK (30 model) · ver.json mirror version.ts
+
+Stage Summary:
+- v1.2.0 — Mission Control menutup rantai konten penuh: edit blog di dashboard kini tampil instan di situs publik (webhook + batch 50), pengirim webhook bicara (warn di log, bukan diam), nol kredensial di repo (bootstrap env/log), kontrak database ber-gate hash dua arah, build reproducible via lockfile. Owner WAJIB: (1) set ADMIN_SEED_PASSWORDS baru ATAU catat password [ADMIN-SEED] dari log bila meng-bootstrap akun baru, (2) ROTASI 6 password lama di menu Pengguna (dulu ter-commit — dianggap terkatahui publik), (3) revoke token GitHub dari percakapan.

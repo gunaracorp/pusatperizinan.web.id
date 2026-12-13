@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { submitIndexNow, markPinged } from "@/lib/seo-ping-core.mjs";
+import { pingMainRevalidate } from "@/lib/site-sync";
 import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
 import {
   getAllCmsPosts,
@@ -133,6 +134,14 @@ export async function PUT(
       });
     }
 
+    // I-03 (Task 77, v1.2.0): publish / update / unpublish post → revalidate
+    // cache situs publik via webhook (dulu HANYA IndexNow — halaman
+    // /blog/<slug> di pusatperizinan.com bisa basi sampai ISR 300 s).
+    // Selalu dikirim termasuk unpublish, agar cache halaman lama drop.
+    after(() => {
+      pingMainRevalidate(["/blog", `/blog/${updated.slug}`]);
+    });
+
     return NextResponse.json({ success: true, data: rowToCmsPost(updated) });
   } catch (e) {
     return NextResponse.json(
@@ -151,12 +160,19 @@ export async function DELETE(
   }
   try {
     const { id } = await params;
+    // I-03 (Task 77): ambil slug dulu untuk revalidate cache situs publik
+    const existing = await db.post.findUnique({ where: { id }, select: { slug: true } });
     await db.post.delete({ where: { id } });
     // Kalender editorial: slot yang tadinya tertaut kembali jadi rencana
     try {
       await db.editorialSlot.updateMany({ where: { postId: id }, data: { status: "PLANNED", postId: null } });
     } catch {
       // kalender gagal sinkron — penghapusan post tetap sukses
+    }
+    if (existing) {
+      after(() => {
+        pingMainRevalidate(["/blog", `/blog/${existing.slug}`]);
+      });
     }
     return NextResponse.json({ success: true, data: { id } });
   } catch {

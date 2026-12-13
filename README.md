@@ -22,7 +22,7 @@
 
 <br>
 
-![Versi](https://img.shields.io/badge/Versi_aplikasi-1.1.0_Perisai_Mission_Control-2563EB?style=flat-square)
+![Versi](https://img.shields.io/badge/Versi_aplikasi-1.2.0_Sinkron_Penuh-2563EB?style=flat-square)
 ![Tab](https://img.shields.io/badge/Tab_Dashboard-12_per_role-2563EB?style=flat-square)
 ![Register](https://img.shields.io/badge/Master_Operations-17_register-2563EB?style=flat-square)
 ![Model](https://img.shields.io/badge/Model_Data-30_(kontrak_bersama)-7C3AED?style=flat-square)
@@ -36,7 +36,7 @@
 
 <br>
 
-**📆 `pusatperizinan.web.id` → berjalan di `v1.1.0 — "Perisai Mission Control — Hardening Keamanan & Sinkronisasi"`**
+**📆 `pusatperizinan.web.id` → berjalan di `v1.2.0 — "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial"`**
 
 <sub>Versi terlihat hidup di: chip versi dashboard · <a href="https://pusatperizinan.web.id/api/version"><code>GET /api/version</code></a> (force-static, mesin-baca) · <code>package.json</code> · <code>scripts/ver.json</code> · dokumen ini</sub>
 
@@ -98,11 +98,13 @@ npm run db:verify    # verifikasi kesesuaian (harus PASS)
 npm run dev          # → http://localhost:3000 (otomatis redirect ke /admin)
 
 # 6. Login Mission Control
-#    Buka http://localhost:3000/admin — login dengan akun default:
-#    username: ceo   password: PPZ-CEO-2026#x7Km   (role OWNER)
+#    Buka http://localhost:3000/admin — akun di-bootstrap saat login pertama:
+#    • Rekomendasi: set ADMIN_SEED_PASSWORDS di .env (JSON per akun, lihat §05)
+#    • Tanpa env: password acak dicetak SEKALI ke log server penanda [ADMIN-SEED]
+#    (v1.2.0 — tidak ada lagi password default di repo; lihat §05)
 ```
 
-> ⚠️ **Wajib setelah login pertama:** ganti semua password default via endpoint `PATCH /api/admin/users` (hanya OWNER) — tabel 6 akun default ada di [§05](#05-keamanan-rbac-dan-token-sesi). Password default ter-commit di source code (`src/lib/admin-auth.ts`) sehingga dianggap TERKETAHUI publik.
+> ⚠️ **Wajib setelah login pertama:** simpan password bootstrap, lalu ganti semua password via menu Pengguna (hanya OWNER) — panduan ada di [§05](#05-keamanan-rbac-dan-token-sesi). Sejak v1.2.0 tidak ada password yang ter-commit di source code.
 
 <details>
 <summary><b>🧪 Verifikasi super-kilat (opsional, direkomendasikan)</b></summary>
@@ -150,7 +152,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 | Scheduler | **TIDAK AKTIF di app ini** — sweep follow-up/recovery = monopoli situs publik (§05) |
 | Deploy | Hostinger Node.js (`.next/standalone/server.js`) + Caddy reverse proxy |
 | CI | GitHub Actions — PostgreSQL 16 service, build + smoke + verifikasi kontrak |
-| Versi | **1.1.0** "Perisai Mission Control" — 2026-12-13 (WIB) |
+| Versi | **1.2.0** "Sinkron Penuh" — 2026-12-14 (WIB) |
 
 ---
 
@@ -304,18 +306,22 @@ sequenceDiagram
 | Fallback transisi | `{password}` saja memakai env `ADMIN_PASSWORD` → role ADMIN (jalur legacy; kosongkan di produksi setelah RBAC aktif) |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
 
-### 6 akun default (WAJIB diganti setelah login pertama)
+### 6 akun default — TANPA password di repo (v1.2.0, Task 77/P5)
 
-| Username | Email | Role | Password default |
-|---|---|---|---|
-| `ceo` | ceo@pusatperizinan.web.id | `OWNER` | `PPZ-CEO-2026#x7Km` |
-| `admin` | admin@pusatperizinan.web.id | `ADMIN` | `PPZ-Admin-2026#m4Tq` |
-| `manager` | manager@pusatperizinan.web.id | `MANAGER` | `PPZ-Mgr-2026#v8Rn` |
-| `editor` | editor@pusatperizinan.web.id | `EDITOR` | `PPZ-Editor-2026#p2Wz` |
-| `seo` | seo@pusatperizinan.web.id | `SEO` | `PPZ-SEO-2026#k5Jd` |
-| `karyawan` | karyawan@pusatperizinan.web.id | `KARYAWAN` | `PPZ-Staff-2026#t9Hb` |
+| Username | Email | Role |
+|---|---|---|
+| `ceo` | ceo@pusatperizinan.web.id | `OWNER` |
+| `admin` | admin@pusatperizinan.web.id | `ADMIN` |
+| `manager` | manager@pusatperizinan.web.id | `MANAGER` |
+| `editor` | editor@pusatperizinan.web.id | `EDITOR` |
+| `seo` | seo@pusatperizinan.web.id | `SEO` |
+| `karyawan` | karyawan@pusatperizinan.web.id | `KARYAWAN` |
 
-> 🔴 Password di atas **ter-commit di `src/lib/admin-auth.ts`** (desain bootstrap owner) — hukumnya dianggap TERKETAHUI. Ganti segera via `PATCH /api/admin/users` (OWNER) sebelum dashboard diarahkan ke domain publik. Role `CATALOG` ada di union `AdminRole` & NAV namun tidak punya akun default (disiapkan untuk kurator katalog).
+> ✅ Sejak v1.2.0 (temuan audit I-01): **tidak ada lagi password yang ter-commit** di kode maupun README. Cara bootstrap akun baru (tabel `AdminUser` kosong):
+> 1. **Rekomendasi** — set env `ADMIN_SEED_PASSWORDS` berisi JSON per akun: `{"ceo":"KataSandiKuat1!","admin":"KataSandiKuat2!","manager":"…","editor":"…","seo":"…","karyawan":"…"}` (minimal 8 karakter per akun), lalu buka `/admin` → seed berjalan otomatis dengan password itu.
+> 2. Tanpa env — sistem membuat password **acak kripto** dan mencetaknya **sekali** ke log server dengan penanda `[ADMIN-SEED]` (lihat Function Logs di Vercel), simpan lalu ganti via menu Pengguna.
+>
+> ⚠️ **Riwayat**: 6 password lama pernah ter-commit (v1.0.0–v1.1.0) dan tercantum di README — hukumnya TERKETAHUI. Jika akun produksi Anda masih memakai salah satunya, GANTI SEKARANG via dashboard (OWNER → Pengguna → ubah password). Rotasi rutin juga lewat menu yang sama. Role `CATALOG` ada di union `AdminRole` & NAV namun tidak punya akun default (disiapkan untuk kurator katalog).
 
 ### Kenapa scheduler follow-up TIDAK ada di sini (v1.1.0)
 
@@ -490,8 +496,8 @@ Buka `http://localhost:3000` → otomatis `redirect("/admin")`. Halaman login Mi
 
 ### Langkah 5 — Login & uji RBAC
 
-1. Login sebagai `ceo` / `PPZ-CEO-2026#x7Km` → semua tab tampil (OWNER).
-2. Logout, login sebagai `karyawan` / `PPZ-Staff-2026#t9Hb` → hanya tab terbatas; menu Master Operations & manajemen tim hilang.
+1. Login sebagai `ceo` dengan password dari `ADMIN_SEED_PASSWORDS` (atau log `[ADMIN-SEED]`) → semua tab tampil (OWNER).
+2. Logout, login sebagai `karyawan` dengan password bootstrap-nya → hanya tab terbatas; menu Master Operations & manajemen tim hilang.
 3. **Uji guard server-side** (bukan cuma UI) — dengan cookie sesi karyawan:
    ```bash
    curl -X PATCH http://localhost:3000/api/admin/mo \

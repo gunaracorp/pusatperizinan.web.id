@@ -42,6 +42,14 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "24"
+      - name: Cross-repo contract hash gate (P6 Task 77 — kanonik: repo publik)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gunaracorp/pusatperizinan/main/src/prisma/contract.prisma -o /tmp/contract-peer.prisma
+          sha256sum src/prisma/contract.prisma /tmp/contract-peer.prisma
+          if ! diff -q src/prisma/contract.prisma /tmp/contract-peer.prisma >/dev/null; then
+            echo "::error::contract.prisma drift antar repo — repo kanonik: gunaracorp/pusatperizinan (main). Salin file kanonik ke src/prisma/contract.prisma di repo ini."
+            exit 1
+          fi
       - name: Install dependencies and emit Prisma 8 contract
         run: npm install --no-audit --no-fund
       - name: Confirm Prisma ORM version

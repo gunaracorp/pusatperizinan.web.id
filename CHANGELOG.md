@@ -6,6 +6,30 @@ Versioning: [SemVer 2.0.0](https://semver.org/lang/id/) · Tanggal: WIB (Asia/Ja
 Ritme: **1 task = 1 nomor versi**. Rekam jejak tugas 1:1: [WORKLOG.md](./WORKLOG.md).
 Riwayat platform bersama (situs publik pusatperizinan.com): [CHANGELOG repo saudara](https://github.com/gunaracorp/pusatperizinan/blob/main/CHANGELOG.md).
 
+## 🔗 [1.2.0] — 2026-12-14 — "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial" (Task 77)
+
+Eksekusi rencana optimasi hasil AUDIT ARSITEKTUR yang disetujui owner — sisi dashboard: menutup rantai konten yang belum lengkap (blog), memperbaiki pengirim webhook yang diam, dan menghapus kredensial ter-commit dari repo.
+
+### 🔗 Fixed — rantai konten & webhook (I-03, I-04)
+- **Publish/unpublish/hapus blog kini memicu revalidate ke situs publik** (`src/app/api/admin/posts/route.ts`, `src/app/api/admin/posts/[id]/route.ts` — temuan audit I-03): dulu hanya ping IndexNow, sehingga halaman `/blog/<slug>` di pusatperizinan.com basi sampai ISR 300 s menangkapnya. Kini `pingMainRevalidate(["/blog", "/blog/<slug>"])` dikirim via `after()` pada create-PUBLISHED, update (termasuk unpublish), dan delete (slug diambil sebelum hapus).
+- **Pengirim webhook tidak lagi diam** (`src/lib/site-sync.ts` — temuan I-04): (1) dulu `slice(0, 50)` — path ke-51 ke atas DIBUANG tanpa pesan; kini dipecah batch 50 dan semua dikirim; (2) `REVALIDATE_SECRET` kosong / kegagalan fetch / HTTP ≠ 200 kini dicatat `console.warn` (terlihat di Function Logs Vercel) — dulu ditelan `.catch(() => {})`; (3) timeout 5 s per batch dipertahankan (non-blocking, publish tidak pernah gagal karenanya).
+
+### 🔒 Security (I-01 — P5)
+- **Enam password default dihapus dari repo** (`src/lib/admin-auth.ts`): dulu ter-commit di kode dan tercantum lengkap di README — hukumnya TERKETAHUI publik. Bootstrap akun baru kini: (1) env `ADMIN_SEED_PASSWORDS` (JSON per username, min 8 karakter) — direkomendasikan; atau (2) password acak kripto (`crypto.randomBytes`, base64url) yang dicetak **sekali** ke log server dengan penanda `[ADMIN-SEED]`. Akun yang sudah ada di database **tidak terpengaruh** (seed hanya jalan saat tabel kosong). README §05 + langkah setup + .env.example diperbarui; instruksi rotasi password lama ditegaskan.
+
+### 🛠️ Fixed — fondasi (P0, P6)
+- **Lockfile kini di-commit** (P-08): `.gitignore` tidak lagi menolak `package-lock.json` — build Vercel/CI reproducible (dulu resolve dari rentang versi).
+- **CI hash-gate kontrak dua arah** (P6): workflow kini membandingkan sha256 `src/prisma/contract.prisma` vs repo kanonik `gunaracorp/pusatperizinan` — berbeda = CI gagal; juga diperbaiki `pull_request.branches` yang rusak (`ain]`). Kedua repo kini byte-identik (sha256 `299751c7…`).
+- `.env.example` +`ADMIN_SEED_PASSWORDS` + catatan `REVALIDATE_SECRET`.
+
+### 📊 Stats
+- Nol URL berubah (dashboard tidak punya URL publik terindeks) · Model data: 30 (tetap) · Kredensial ter-commit: **0** · Dependensi baru: 0.
+
+### 🧪 QA
+- `tsc --noEmit` 0 error · `eslint .` 0 temuan · pola `after()` webhook non-blocking (publish tetap sukses walau webhook gagal) · ver.json mirror version.ts (v1.2.0, 3 rilis dashboard).
+
+---
+
 ## 🛡️ [1.1.0] — 2026-12-13 — "Perisai Mission Control — Hardening Keamanan & Sinkronisasi" (Task 76)
 
 ### 🔒 Security

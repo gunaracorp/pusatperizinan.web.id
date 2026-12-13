@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { SITE_URL } from "@/lib/site";
 import { submitIndexNow, markPinged } from "@/lib/seo-ping-core.mjs";
+import { pingMainRevalidate } from "@/lib/site-sync";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { ADMIN_COOKIE, verifyToken } from "@/lib/admin-auth";
@@ -129,6 +130,15 @@ export async function POST(req: NextRequest) {
         } catch {
           // ping gagal — create tetap sukses; cron harian (auto-ping) mengejar
         }
+      });
+    }
+
+    // I-03 (Task 77, v1.2.0): post langsung terbit → revalidate cache situs
+    // publik via webhook (dulu hanya IndexNow — cache /blog/<slug> di
+    // pusatperizinan.com basi sampai ISR 300 s menangkapnya).
+    if (created.status === "PUBLISHED") {
+      after(() => {
+        pingMainRevalidate(["/blog", `/blog/${created.slug}`]);
       });
     }
 
