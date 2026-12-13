@@ -22,11 +22,11 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Perisai Mission Control — Hardening Keamanan & Sinkronisasi";
+export const RELEASE_NAME = "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
-export const RELEASE_DATE = "2026-12-13";
+export const RELEASE_DATE = "2026-12-14";
 /** Channel rilis: stable | beta | alpha. */
 export const RELEASE_CHANNEL = "stable" as const;
 
@@ -51,6 +51,19 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.2.0",
+    date: "2026-12-14",
+    type: "minor",
+    name: "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial",
+    taskId: "77",
+    highlights: [
+      "I-03 ditutup: publish/unpublish/hapus blog kini MEMICU webhook revalidate ke situs publik (dulu hanya IndexNow — cache /blog/<slug> di pusatperizinan.com basi sampai ISR 300 s menangkapnya; pengunjung bisa melihat artikel lama/hilang selama ±5 menit).",
+      "I-04 ditutup: pingMainRevalidate tidak lagi membuang path ke-51+ secara diam (slice(0,50)) — kini dipecah batch 50 dan SEMUA dikirim; secret kosong & kegagalan fetch dicatat console.warn di log Vercel (dulu ditelan tanpa jejak).",
+      "I-01 ditutup: 6 password default TIDAK ada lagi di kode/README — bootstrap via env ADMIN_SEED_PASSWORDS (JSON per akun) atau password acak kripto yang dicetak SEKALI ke log server [ADMIN-SEED]; akun lama di database tidak terpengaruh.",
+      "P6: contract.prisma byte-identik dengan repo publik (sha256 299751c7... sama) + CI hash-gate dua arah mencegah drift kontrak database; .gitignore lockfile kini di-commit (build reproducible).",
+    ],
+  },
   {
     version: "1.1.0",
     date: "2026-12-13",

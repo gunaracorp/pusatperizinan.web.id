@@ -147,30 +147,74 @@ export function hasRole(session: AdminSession | null, allowed: readonly string[]
 
 // ---------- Seed 6 pengguna default ----------
 
-/** 6 akun default (mandat owner: CEO, admin, manager, editor, SEO, karyawan).
- * Password default WAJIB diganti setelah login pertama (endpoint /api/admin/users). */
-export const DEFAULT_ADMIN_USERS: { username: string; email: string; name: string; role: AdminRole; password: string }[] = [
-  { username: "ceo", email: "ceo@pusatperizinan.web.id", name: "CEO / Owner", role: "OWNER", password: "PPZ-CEO-2026#x7Km" },
-  { username: "admin", email: "admin@pusatperizinan.web.id", name: "Administrator", role: "ADMIN", password: "PPZ-Admin-2026#m4Tq" },
-  { username: "manager", email: "manager@pusatperizinan.web.id", name: "Manager Operasional", role: "MANAGER", password: "PPZ-Mgr-2026#v8Rn" },
-  { username: "editor", email: "editor@pusatperizinan.web.id", name: "Editor Konten", role: "EDITOR", password: "PPZ-Editor-2026#p2Wz" },
-  { username: "seo", email: "seo@pusatperizinan.web.id", name: "SEO Manager", role: "SEO", password: "PPZ-SEO-2026#k5Jd" },
-  { username: "karyawan", email: "karyawan@pusatperizinan.web.id", name: "Karyawan Operasional", role: "KARYAWAN", password: "PPZ-Staff-2026#t9Hb" },
+/** Definisi 6 akun default (mandat owner: CEO, admin, manager, editor,
+ * SEO, karyawan) — TANPA password.
+ * P5/I-01 (Task 77, v1.2.0): password default TIDAK lagi ditulis di kode
+ * (dulu 6 password ter-commit di repo + tercantum di README = hukumnya
+ * TERKETAHUI publik). Sumber password bootstrap, urut prioritas:
+ *   1. env `ADMIN_SEED_PASSWORDS` — JSON {"ceo":"…","admin":"…",…}
+ *   2. Acak kripto (crypto.randomBytes, 18 karakter) — dicetak SEKALI
+ *      ke log server dengan penanda [ADMIN-SEED] saat seeding berjalan.
+ * Akun yang SUDAH ADA di database tidak terpengaruh (seed hanya jalan
+ * saat tabel kosong); rotasi password rutin via dashboard (OWNER →
+ * menu Pengguna). */
+export const DEFAULT_ADMIN_USERS: { username: string; email: string; name: string; role: AdminRole }[] = [
+  { username: "ceo", email: "ceo@pusatperizinan.web.id", name: "CEO / Owner", role: "OWNER" },
+  { username: "admin", email: "admin@pusatperizinan.web.id", name: "Administrator", role: "ADMIN" },
+  { username: "manager", email: "manager@pusatperizinan.web.id", name: "Manager Operasional", role: "MANAGER" },
+  { username: "editor", email: "editor@pusatperizinan.web.id", name: "Editor Konten", role: "EDITOR" },
+  { username: "seo", email: "seo@pusatperizinan.web.id", name: "SEO Manager", role: "SEO" },
+  { username: "karyawan", email: "karyawan@pusatperizinan.web.id", name: "Karyawan Operasional", role: "KARYAWAN" },
 ];
 
+/** Password bootstrap per akun: env ADMIN_SEED_PASSWORDS dulu, sisanya
+ * acak kripto yang dicatat sekali ke log server. */
+function resolveSeedPasswords(): Record<string, string> {
+  const out: Record<string, string> = {};
+  let fromEnv: Record<string, string> = {};
+  const raw = process.env.ADMIN_SEED_PASSWORDS;
+  if (raw && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      for (const u of DEFAULT_ADMIN_USERS) {
+        const v = parsed[u.username];
+        if (typeof v === "string" && v.length >= 8) fromEnv[u.username] = v;
+        else if (v !== undefined) console.warn(`[admin-auth] ADMIN_SEED_PASSWORDS.${u.username} diabaikan — minimal 8 karakter`);
+      }
+    } catch {
+      console.warn("[admin-auth] ADMIN_SEED_PASSWORDS bukan JSON valid — diabaikan, pakai password acak");
+    }
+  }
+  for (const u of DEFAULT_ADMIN_USERS) {
+    if (fromEnv[u.username]) {
+      out[u.username] = fromEnv[u.username];
+      continue;
+    }
+    const generated = crypto.randomBytes(14).toString("base64url");
+    out[u.username] = generated;
+    console.log(`[ADMIN-SEED] Akun "${u.username}" (${u.email}) — password bootstrap: ${generated}`);
+    console.log(`[ADMIN-SEED] Simpan sekarang, lalu GANTI via dashboard (menu Pengguna) — baris ini hanya muncul sekali.`);
+  }
+  return out;
+}
+
 /** Idempoten: isi 6 akun default bila tabel AdminUser masih kosong.
- * Dipanggil otomatis saat login pertama — bootstrap tanpa akses terminal. */
+ * Dipanggil otomatis saat login pertama — bootstrap tanpa akses terminal.
+ * Password berasal dari resolveSeedPasswords() (env atau acak tercatat
+ * di log) — tidak ada lagi password yang di-commit ke repo. */
 export async function ensureAdminUsersSeeded(): Promise<void> {
   try {
     const count = await db.adminUser.count({});
     if (count > 0) return;
+    const passwords = resolveSeedPasswords();
     for (const u of DEFAULT_ADMIN_USERS) {
       await db.adminUser.upsert({
         where: { email: u.email },
         update: { name: u.name, role: u.role, isActive: true },
-        create: { email: u.email, name: u.name, role: u.role, passwordHash: hashPassword(u.password), isActive: true },
+        create: { email: u.email, name: u.name, role: u.role, passwordHash: hashPassword(passwords[u.username]), isActive: true },
       });
     }
+    console.log(`[admin-auth] Seed ${DEFAULT_ADMIN_USERS.length} akun admin selesai (password: env atau log server).`);
   } catch {
     // DB belum siap — login berikutnya mencoba lagi
   }

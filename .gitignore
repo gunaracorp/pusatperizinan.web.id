@@ -73,8 +73,8 @@ server.log
 /migrations/
 /.zscripts/
 /dev.log
-/bun.lock
-/package-lock.json
+# P-08 (Task 77): lockfile KINI DI-COMMIT — build reproducible,
+# dulu diabaikan → versi dependensi drift antar build (penyebab gagal acak).
 /backups/
 /tool-results/
 
