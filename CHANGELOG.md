@@ -6,6 +6,18 @@ Versioning: [SemVer 2.0.0](https://semver.org/lang/id/) · Tanggal: WIB (Asia/Ja
 Ritme: **1 task = 1 nomor versi**. Rekam jejak tugas 1:1: [WORKLOG.md](./WORKLOG.md).
 Riwayat platform bersama (situs publik pusatperizinan.com): [CHANGELOG repo saudara](https://github.com/gunaracorp/pusatperizinan/blob/main/CHANGELOG.md).
 
+## 🐛 [1.3.1] — 2026-12-14 — "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali" (Task 79)
+
+Rilis patch perbaikan bug nyata hasil audit ulang menyeluruh pasca-restart sandbox: guard bash `scripts/ensure-pg.sh` terbukti MATI sejak Task 78.
+
+### 🛠 Fixed
+- **`scripts/ensure-pg.sh` patah sintaks bash (guard predev/bootstrap mati total)** — audit `bash -n` atas seluruh skrip shell kedua repo menemukan satu-satunya kegagalan di salinan web.id: penambahan baris `ADMIN_SEED_PASSWORDS` pada Task 78 memakai escape `\'` di dalam format-string `printf` single-quote; pasangan quote jadi kacau (`line 27: unexpected EOF while looking for matching '`), skrip gagal **sebelum satu baris pun dieksekusi** — artinya pemulihan `.env` sandbox, initdb, start PostgreSQL, dan `npm run dev` (via predev) semuanya tidak pernah jalan pada basis ini. **Fix:** blok penulisan `.env` ditulis ulang dengan **heredoc** (tidak butuh escape kutip — kebal kelas bug ini), verifikasi `bash -n` lolos dan skrip dijalankan penuh di sandbox (initdb + start + `.env` dipulihkan).
+- Koreksi sekalian di file yang sama: komentar stale "skema **14 model** diinisialisasi" → **30 model** (contract.prisma kanonik), header komentar kini menyebut pusatperizinan.web.id (bukan judul repo saudara).
+- `core.fileMode=false` disarankan di klon sandbox — 93/67 file "terlihat berubah" pasca-recycle ternyata hanya flip mode 644→754 (0 baris konten), pola noise yang dua kali nyaris lolos ke commit.
+
+### 🧪 QA
+- `bash -n scripts/ensure-pg.sh` OK (sebelumnya gagal di baris 27) · skrip dijalankan penuh: initdb + `pg_ctl start` + `.env` dipulihkan + `prisma contract emit` OK (30 model) · basis kode v1.3.0 @ 78a4fd6: `tsc --noEmit` 0 error, `eslint .` 0 temuan, CI GitHub hijau · Nol perubahan kode TypeScript — patch murni opsional/bash · `ver.json` mirror 1:1 `version.ts` (5 rilis).
+
 ## 🔐 [1.3.0] — 2026-12-14 — "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati" (Task 78)
 
 Eksekusi **P5 tingkat lanjut** dari rencana arsitektur hasil audit (sisa fase kode yang ditunda di Task 77 agar rilis tetap sempit): semua endpoint tulis dashboard ber-gate role server-side, dan jalur login legacy password-tunggal dihapus total.

@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.3.1";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati";
+export const RELEASE_NAME = "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2026-12-14";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,18 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.3.1",
+    date: "2026-12-14",
+    type: "patch",
+    name: "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali",
+    taskId: "79",
+    highlights: [
+      "BUG bash nyata diperbaiki: scripts/ensure-pg.sh (guard predev/bootstrap sandbox) patah sintaks sejak Task 78 — baris ADMIN_SEED_PASSWORDS ditambahkan dengan escape backslash-quote di dalam format-string printf single-quote, pasangan quote jadi kacau (bash: unexpected EOF) dan skrip gagal SEBELUM satu baris pun dieksekusi — npm run dev di sandbox ikut mati total. Kini ditulis ulang dengan heredoc yang bebas kelas bug escape kutip.",
+      "Koreksi sekalian: komentar stale “skema 14 model” → 30 model (contract.prisma kanonik) dan header file kini menyebut pusatperizinan.web.id (salinan Task 75 dulu memakai judul repo saudara).",
+      "Verifikasi: bash -n lolos; skrip dijalankan penuh di sandbox (initdb + start PostgreSQL + .env dipulihkan) dan QA basis kode sebelum commit: tsc --noEmit 0 error, eslint 0 temuan (node_modules lengkap), prisma contract emit OK (30 model).",
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-12-14",

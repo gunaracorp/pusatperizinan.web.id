@@ -8,13 +8,20 @@
 | Peran | Dashboard admin terpisah untuk PusatPerizinan.com (mandat Task 75) |
 | Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma 30 model) |
 | Stack | Next.js 16.4.1 · React 19 · Prisma ORM 8 RC · standalone build (Hostinger Node.js) |
-| Versi | v1.3.0 "Gerbang Tertutup — RBAC Server-Side Total & Jalur Legacy Mati" |
+| Versi | v1.3.1 "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali" |
 | Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama / scripts/seed-admin-users.ts; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side (27/27 method tulis) |
 | Modul | 12 tab dashboard (per role) + Master Operations 17 register (MoEntry) + CMS Layanan + Konten & SEO |
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status (2026-12-14 — Task 78, v1.3.0)
+## 2. Status (2026-12-14 — Task 79, v1.3.1)
+- ✅ **BUG bash nyata diperbaiki**: `scripts/ensure-pg.sh` patah sintaks sejak Task 78 (escape `\'` di printf single-quote → unexpected EOF → guard predev/bootstrap MATI sebelum satu baris dieksekusi) — ditulis ulang via heredoc; `bash -n` lolos, skrip dijalankan penuh di sandbox (initdb + start + `.env` dipulihkan + contract emit OK 30 model). Audit seluruh 15 skrip shell ter-track kedua repo: hanya 1 yang rusak, kini nol.
+- ✅ **Rekonsiliasi pasca-recycle sandbox**: lokal ff-merge ulang ke origin/main (78a4fd6) — seluruh kerja Task 77/78 aman di GitHub; 93/67 file "modified" = noise flip mode-file (0 baris konten) di-discard + `core.fileMode=false`.
+- ✅ **Review kode berisiko tinggi Task 77/78 tanpa temuan baru**: webhook revalidate (whitelist + batas 1–50 = kontrak sender batch 50), site-sync (batching + warn), admin-auth (timing-safe, seed idempoten) · CI kedua repo hijau · mirror versi konsisten.
+- ✅ QA: bash -n OK · tsc --noEmit 0 error · eslint 0 temuan · ver.json mirror version.ts (5 rilis).
+
+### Riwayat
+**2026-12-14 — Task 78, v1.3.0 "Gerbang Tertutup"**
 - ✅ **P5 TINGKAT LANJUT — RBAC total**: 17 endpoint / 23 method tulis yang dulu hanya cek "sudah login" kini ber-gate `hasRole` server-side (403 + pesan role) — consultations, orders, orders/events, services & services/[id], service-categories, seed, editorial, posts & posts/[id], collections, notifications, signatures, checks, leads, refunds & refunds/[id]. Bersama gate lama `mo` (Task 75) + `users` (OWNER): cakupan akhir **19 endpoint / 27 method tulis tanpa kecuali**; matriks role = NAV UI (Pesanan/Refund/Tanda-tangan OM/AD/MG · Konten/Blog/Editorial OM/AD/ED/SEO · Layanan/Kategori OM/AD/ED/CATALOG · Leads/Konsultasi +KARYAWAN · Checker OM/AD/KR · Database +MG/CATALOG · Notifikasi & demo OM/AD · Pengguna OWNER). GET tetap cukup sesi aktif.
 - ✅ **Jalur legacy ADMIN_PASSWORD DIHAPUS total**: `adminPassword()`, cabang token legacy `expiry.hmac` (`verifyTokenLegacyHmac`), pengecualian sesi id "legacy", dan fallback `{password}` di login — login WAJIB username akun RBAC (400 bila kosong); cookie format lama otomatis gugur.
 - ✅ UI konsisten: tombol Masuk nonaktif sampai username terisi (login.tsx); tombol Isi/Hapus Data Demo disembunyikan untuk non-OWNER/ADMIN (dashboard.tsx — server tetap 403).

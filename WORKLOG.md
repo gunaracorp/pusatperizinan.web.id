@@ -74,3 +74,18 @@ Work Log:
 
 Stage Summary:
 - v1.3.0 — Mission Control menutup fase terakhir rencana arsitektur: role APA PUN yang sudah login tidak lagi bisa menulis di modul di luar jatahnya (403 server-side, bukan sekadar menu disembunyikan), dan pintu belakang password-tunggal sudah dibongkar total — setiap sesi kini milik satu akun RBAC yang ter-audit. Owner WAJIB: (1) rotasi password 6 akun lama di menu Pengguna bila belum (Task 77), (2) siapkan ADMIN_SEED_PASSWORDS ATAU catat [ADMIN-SEED] dari log bila suatu saat bootstrap akun dari tabel kosong, (3) revoke token GitHub yang pernah dibagikan di percakapan.
+
+---
+Task ID: 79
+Agent: Z.ai Code (main agent — Master Polymath mode)
+Task: Perintah owner "push dl amankan perubahan dan fix bug yang ada" — rekonsiliasi pasca-recycle sandbox (lokal tertinggal 5–7 commit dari remote; perubahan "belum commit" = noise mode-file), audit bug menyeluruh kedua repo, perbaikan bug bash nyata di ensure-pg.sh web.id. Rilis v1.3.1.
+
+Work Log:
+- REKONSILIASI: recycle sandbox mengembalikan kedua repo ke checkpoint lama (web.id fa73c62 7 commit di belakang, publik 9f0d98c 5 commit di belakang) — origin/main tetap memuat seluruh kerja Task 77/78 (push aman); ff-merge ulang ke 3ef5ae3/78a4fd6; 93/67 file "modified" ternyata murni flip mode 644→755 (0 insertions, 0 deletions — noise restore sandbox, di-discard) dan core.fileMode=false dipasang agar noise itu tak pernah lolos ke commit lagi.
+- AUDIT BUG: CI GitHub kedua repo HIJAU di commit terbaru (Prisma 8 production validation @ 3ef5ae3 & 78a4fd6) · mirror versi konsisten (version.ts ↔ ver.json ↔ package.json kedua repo) · contract.prisma byte-identik antar-repo (sha256 299751c7...) · nol TODO/FIXME/XXX/HACK di src+scripts.
+- BUG #1 (SATU-SATUNYA, nyata & kritis): bash -n atas seluruh skrip shell ter-track kedua repo (15 file) menemukan pusatperizinan.web.id/scripts/ensure-pg.sh PATAH SINTAKS — baris ADMIN_SEED_PASSWORDS tambahan Task 78 memakai escape \' di dalam format-string printf single-quote → "line 27: unexpected EOF while looking for matching '''" → guard predev/bootstrap web.id MATI TOTAL sejak Task 78 (npm run dev di sandbox ikut mati). FIX: blok penulisan .env ditulis ulang via heredoc (bebas escape kutip); +koreksi komentar stale "skema 14 model" → 30 model + header file menyebut web.id.
+- QA BUKTI: bash -n lolos; skrip dijalankan penuh di sandbox (initdb + pg_ctl start + .env dipulihkan + prisma contract emit OK 30 model); QA basis kode v1.3.0 @ 78a4fd6 dgn node_modules lengkap: tsc --noEmit 0 error, eslint . 0 temuan (web.id), tsc 0 error (publik — eslint publik terputus gangguan sandbox, CI GitHub publik tetap hijau); review manual file berisiko tinggi Task 77/78: /api/internal/revalidate (whitelist + batas 1–50 = kontrak sender batch 50), site-sync.ts (batching + tidak diam), admin-auth.ts (timing-safe + length-check + seed idempoten) — nol temuan baru.
+- VERSIONING 6 titik sinkron v1.3.1 "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali": version.ts (APP_VERSION 1.3.1 patch, entri rilis Task 79, 5 rilis) · package.json 1.3.1 · package-lock.json (2 titik root, baris 8410/11564 = versi pustaka pihak ketiga tidak disentuh) · scripts/ver.json mirror 1:1 · CHANGELOG [1.3.1] · WORKLOG (entri ini) · STATE.md §2.
+
+Stage Summary:
+- v1.3.1 — satu-satunya bug nyata pada basis terbaru kedua repo ditemukan, diperbaiki, dan diverifikasi: guard sandbox web.id hidup kembali, kelas bug "escape kutip di printf" dihapus permanen lewat heredoc. Owner WAJIB (berlaku sejak Task 77/78): (1) revoke token GitHub yang dibagikan di percakapan, (2) rotasi password akun lama di menu Pengguna bila belum, (3) pantau deploy Vercel pasca-push ini.
