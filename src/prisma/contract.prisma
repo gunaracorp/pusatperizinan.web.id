@@ -167,6 +167,19 @@ model Order {
   recoveries RecoveryLog[]
 }
 
+// ClientUser: akun portal klien (langkah 51 ROADMAP-99, v1.63.0).
+// Satu akun = SEMUA pesanan yang cocok nomor telepon (62xxx, sama
+// format dgn Order.customerPhone — terindeks). Login phone+password
+// (scrypt), tanpa gateway eksternal. Token sesi = HMAC pola admin
+// (src/lib/client-auth.ts), cookie httpOnly.
+model ClientUser {
+  id           String   @id @onCreate(cuid(2))
+  phone        String   @unique // format 62xxx (normalisasi di API)
+  name         String
+  passwordHash String   // "scrypt:<saltHex>:<hashHex>"
+  createdAt    DateTime @default(now())
+}
+
 // RecoveryLog: satu kirim pemulihan checkout terbengkalai (langkah 12 ROADMAP-99).
 // Sequence 3 langkah utk order status PENDING: 1 jam → 24 jam → 72 jam.
 // lane "lead"  = pesan langsung ke nomor pemesan via gateway WA (bila gateway aktif).
