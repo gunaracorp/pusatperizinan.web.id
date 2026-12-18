@@ -654,3 +654,110 @@ model MoEntry {
   @@index([register, title])
   @@index([dueDate])
 }
+
+// ============================================================
+// ERP — FASE 13 langkah 100 (Task 100): Modul HRIS & Organisasi
+// Hidup di dashboard pusatperizinan.web.id (arsitektur Task 75);
+// kontrak skema dimiliki repo publik ini (pola ber-hash-gate Task 77).
+// Patuh UU 13/2003 (Ketenagakerjaan) + UU PDP 27/2022: data pribadi
+// karyawan (NIK/NPWP) diperlakukan sebagai data pribadi — akses
+// terbatas RBAC OWNER/ADMIN/MANAGER, disamar di UI list, arsip &
+// retensi jelas via status + dokumen.
+// ============================================================
+
+// Employee: master data seluruh karyawan — profil, kontrak, jabatan,
+// struktur tim. Kuncinya employeeNo (nomor induk internal).
+model Employee {
+  id               String    @id @onCreate(cuid(2))
+  employeeNo       String    @unique // nomor induk internal, mis. PPZ-2026-001
+  fullName         String
+  nik              String?   // NIK KTP — data pribadi sensitif (UU PDP)
+  npwp             String?   // NPWP — data pribadi sensitif (UU PDP)
+  email            String?
+  phone            String?
+  address          String?
+  birthDate        DateTime?
+  gender           String?   // L | P
+  position         String    // jabatan: Owner, Manager, Admin, Staff, Pakar KBLI, ...
+  division         String    @default("Umum") // divisi/tim: Operasional, Konten, Sales, Umum, ...
+  employmentStatus String    @default("PKWT") // PKWT | PKWTT | PERCOBAAN | MAGANG | PROYEK
+  contractStart    DateTime?
+  contractEnd      DateTime? // PKWT — pengingat perpanjangan <30 hari di panel
+  joinedAt         DateTime?
+  salaryBase       Int?      // gaji pokok bulanan (Rp) — dipakai ERP Payroll langkah 101
+  bankAccount      String?   // rekening gaji
+  status           String    @default("AKTIF") // AKTIF | CUTI | RESIGN | PENSIONED | TERMINATED
+  notes            String?
+  createdBy        String    @default("admin")
+  createdAt        DateTime  @default(now())
+  updatedAt        temporal.updatedAt()
+
+  attendances AttendanceRecord[]
+  leaves      LeaveRequest[]
+  documents   EmployeeDocument[]
+
+  @@index([status])
+  @@index([division])
+  @@index([employmentStatus])
+}
+
+// AttendanceRecord: absensi harian per karyawan — satu baris per
+// (karyawan, tanggal); diisi otomatis/manual dari panel HRIS.
+model AttendanceRecord {
+  id         String    @id @onCreate(cuid(2))
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime  // tanggal absensi (UTC tengah hari)
+  kind       String    @default("HADIR") // HADIR | IZIN | SAKIT | CUTI | DINAS | ALPHA
+  checkIn    DateTime?
+  checkOut   DateTime?
+  note       String?
+  createdBy  String    @default("admin")
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@unique([employeeId, date])
+  @@index([date])
+}
+
+// LeaveRequest: pengajuan cuti — UU 13/2003: cuti tahunan minimal
+// 12 hari kerja; siklus PENDING → APPROVED/REJECTED/CANCELLED.
+model LeaveRequest {
+  id         String    @id @onCreate(cuid(2))
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  kind       String    @default("TAHUNAN") // TAHUNAN | SAKIT | MELAHIRKAN | PENTING | LAINNYA
+  startDate  DateTime
+  endDate    DateTime
+  days       Int       // jumlah hari kalender
+  reason     String?
+  status     String    @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  decidedBy  String?
+  decidedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@index([status])
+  @@index([startDate])
+}
+
+// EmployeeDocument: arsip dokumen kepegawaian (kontrak kerja, SK,
+// sertifikat, identitas) — metadata + tautan berkas (berkas fisik
+// tidak disimpan di DB); kedaluwarsa jadi pengingat panel.
+model EmployeeDocument {
+  id         String    @id @onCreate(cuid(2))
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  title      String    // nama dokumen: "PKWT 2026", "SK Jabatan", "Sertifikat K3"
+  kind       String    @default("LAINNYA") // KONTRAK | SK | SERTIFIKAT | IDENTITAS | PAJAK | LAINNYA
+  url        String?   // tautan berkas (MediaAsset/GDrive/SharePoint)
+  issuedOn   DateTime?
+  expiresOn  DateTime? // kedaluwarsa kontrak/sertifikat — pengingat panel
+  note       String?
+  createdBy  String    @default("admin")
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@index([employeeId])
+  @@index([expiresOn])
+}

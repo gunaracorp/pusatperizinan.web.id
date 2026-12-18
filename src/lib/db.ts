@@ -47,6 +47,13 @@ const MODEL_NAMES = {
   redirect: "Redirect",
   // v1.44.0 — Master Operations (register operasional bisnis, web.id)
   moEntry: "MoEntry",
+  // v1.68.0 — ERP HRIS & Organisasi (FASE 13 langkah 100, Task 100):
+  // master karyawan, absensi, cuti, arsip dokumen kepegawaian —
+  // modul hidup di dashboard web.id; kontrak dimiliki repo publik.
+  employee: "Employee",
+  attendanceRecord: "AttendanceRecord",
+  leaveRequest: "LeaveRequest",
+  employeeDocument: "EmployeeDocument",
 } as const;
 
 type ModelName = keyof typeof MODEL_NAMES;
@@ -76,6 +83,10 @@ const DATETIME_FIELDS = new Set([
   "promoUntil", "publishedAt", "effectiveFrom", "lastLoginAt",
   // Master Operations (v1.44.0)
   "dueDate",
+  // ERP HRIS (v1.68.0, langkah 100)
+  "birthDate", "contractStart", "contractEnd", "joinedAt",
+  "date", "checkIn", "checkOut", "startDate", "endDate", "decidedAt",
+  "issuedOn", "expiresOn",
 ]);
 
 /**

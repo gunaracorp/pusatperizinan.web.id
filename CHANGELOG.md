@@ -1,3 +1,26 @@
+## 🏢 [1.4.0] — 2026-12-18 — "Company OS Fase 1 — ERP HRIS & Organisasi" (Task 100)
+
+ROADMAP-99 **langkah 100** (FASE 13 "ERP & CRM Seluruh Karyawan" — langkah pertama ERP) MULAI HIDUP di dashboard: tab **ERP · HRIS**.
+
+### ✨ Added
+- **Tab `ERP · HRIS`** (role OWNER/ADMIN/MANAGER — NAV & server sepakat): 5 kartu ringkasan (Karyawan Aktif · Cuti Hari Ini · Kontrak Habis ≤30 hari · Absensi Hari Ini · Cuti Menunggu) · search nama/no induk/jabatan/divisi · filter status & divisi · paginasi · ekspor CSV · panel aktivitas 3 kolom (Absensi 7 hari · Cuti PENDING dulu · Arsip Dokumen dgn pengingat kedaluwarsa).
+- **Master data karyawan**: profil, jabatan, divisi/tim, status kerja UU 13/2003 (PKWT/PKWTT/PERCOBAAN/MAGANG/PROYEK), kontrak mulai/habis (+peringatan ≤30 hari di tabel), gaji pokok (prasyarat Payroll langkah 101), catatan; nomor induk otomatis `PPZ-<tahun>-NNN` (boleh diisi manual, duplikat ditolak 409).
+- **Absensi & cuti**: absensi idempoten satu baris per karyawan per tanggal (HADIR/IZIN/SAKIT/CUTI/DINAS/ALPHA — tulis ulang menimpa, terakhir menang); pengajuan cuti 5 jenis (TAHUNAN/SAKIT/MELAHIRKAN/PENTING/LAINNYA) → PENDING → keputusan OWNER/ADMIN/MANAGER; **APPROVED mengisi absensi hari cuti otomatis** kind=CUTI (upsert idempoten, pengaman kap 60 hari).
+- **Arsip dokumen kepegawaian**: KONTRAK/SK/SERTIFIKAT/IDENTITAS/PAJAK/LAINNYA + tautan berkas + tanggal kedaluwarsa (berkas fisik tidak disimpan di DB).
+- **API**: `GET/POST/PATCH /api/admin/hris` + `GET/POST/PATCH /api/admin/hris/aktivitas` — RBAC `hasRole` server-side (pola Task 78), `AuditLog` di tiap tulis (mandat PP Content OS #9).
+- **Kontrak skema**: `contract.prisma` +4 model ERP HRIS — `Employee` · `AttendanceRecord` (@@unique employee+date) · `LeaveRequest` (siklus PENDING→APPROVED/REJECTED/CANCELLED) · `EmployeeDocument` — **30 → 35 model**, byte-identik dengan repo saudara (hash-gate Task 77); facade `src/lib/db.ts` +4 delegasi +12 field tanggal.
+
+### 🔒 Keamanan & Kepatuhan
+- **UU PDP 27/2022**: NIK & NPWP diperlakukan data pribadi sensitif — **selalu tersamar** (4 karakter pertama + `****`) di seluruh respons API & tabel UI; data utuh tidak pernah keluar dari server; relasi employee di endpoint aktivitas diproyeksikan ke identitas ringan (nama/no induk/divisi) saja.
+- **UU 13/2003**: status kerja & cuti mengikuti istilah regulasi; cuti tahunan terstruktur dgn jejak keputusan (decidedBy/decidedAt).
+- Setiap tulis berjejak `AuditLog` (actor/action/entity/summary/ip/UA) — mesin penjaga audit trail prasyarat langkah 105 (Company OS satu atap).
+
+### 🧪 QA
+- Smoke E2E baru `scripts/smoke-hris.mjs` (`npm run test:hris`): **28 PASS / 0 FAIL** — 401 anonim, login RBAC, create + no induk otomatis, PDP masking (NIK utuh absen dari seluruh respons), duplikat 409, absensi idempoten (tulis terakhir menang), cuti 3 hari → APPROVED → absensi otomatis 3 hari berjejak, dokumen, status CUTI/RESIGN, cascade delete bersih.
+- E2E browser: login → tab ERP · HRIS render (PDP notice + 5 kartu + toolbar) → dialog Tambah Karyawan → simpan → tabel menampilkan `NIK 3204****` → console tanpa error; data uji dihapus penuh (11 jejak audit tetap tercatat sebagai bukti).
+- `tsc --noEmit` 0 error · `eslint .` 0 temuan · `prisma contract emit` + `db init` + `db sign` + `db verify` PASS (35 tabel).
+- FIX QA saat smoke: relasi `include` nested-object tak didukung facade (diam-abaikan) — diganti `include: { employee: true }` + proyeksi PDP-aman; skrip smoke kini membaca `DATABASE_URL` dari `.env` repo (bukan process.env sandbox).
+
 # CHANGELOG — pusatperizinan.web.id
 
 Semua perubahan penting aplikasi **Mission Control Dashboard** (pusatperizinan.web.id)

@@ -6,15 +6,24 @@
 | Atribut | Nilai |
 |---|---|
 | Peran | Dashboard admin terpisah untuk PusatPerizinan.com (mandat Task 75) |
-| Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma 30 model) |
+| Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma **35 model**) |
 | Stack | Next.js 16.4.1 · React 19 · Prisma ORM 8 RC · standalone build (Hostinger Node.js) |
-| Versi | v1.3.1 "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali" |
+| Versi | v1.4.0 "Company OS Fase 1 — ERP HRIS & Organisasi" |
 | Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama / scripts/seed-admin-users.ts; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side (27/27 method tulis) |
 | Modul | 12 tab dashboard (per role) + Master Operations 17 register (MoEntry) + CMS Layanan + Konten & SEO |
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status (2026-12-14 — Task 79, v1.3.1)
+## 2. Status Saat Ini (2026-12-18 — Task 100, Company OS Fase 1 · ERP HRIS)
+
+- ✅ **v1.4.0 "Company OS Fase 1 — ERP HRIS & Organisasi" (Task 100)** — ROADMAP-99 langkah 100 MULAI: kontrak +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30→35 model byte-identik dengan repo saudara (hash-gate pola Task 77); tab **ERP · HRIS** (OWNER/ADMIN/MANAGER) hidup: master karyawan (no induk otomatis PPZ-<tahun>-NNN, status kerja UU 13/2003, kontrak + peringatan ≤30 hari, salaryBase prasyarat Payroll langkah 101), absensi idempoten (@@unique employee+date), cuti dgn keputusan (APPROVED mengisi absensi otomatis kind=CUTI), arsip dokumen ber-tautan + kedaluwarsa; API /api/admin/hris + /api/admin/hris/aktivitas ber-RBAC hasRole + AuditLog di tiap tulis; **UU PDP: NIK/NPWP selalu tersamar (4 karakter + ****) — utuh tak pernah keluar dari server**.
+- ✅ QA: smoke E2E `scripts/smoke-hris.mjs` 28 PASS/0 FAIL (RBAC 401, PDP masking, duplikat 409, idempoten, auto-attendance cuti, cascade cleanup) · E2E browser: tab render + dialog tambah karyawan + tabel NIK tersamar + console bersih · tsc 0 · eslint 0 · contract emit/init/sign/verify PASS (35 tabel).
+- ✅ FIX QA saat smoke: facade `include` nested-object diam-abaikan (→ 500) — diganti include:{employee:true} + proyeksi PDP-aman; smoke kini baca DATABASE_URL dari .env repo (bukan process.env sandbox ber-template SQLite); toast sukses tanpa variant.
+- ✅ Versioning 6 titik: version.ts (1.4.0 + entri Task 100 + stats adminTabs 13/apiRoutes 26/prismaModels 35) · package.json + lockfile · ver.json mirror 6 rilis · CHANGELOG [1.4.0] · WORKLOG Task 100 · STATE.
+- ⏳ Sisa FASE 13 di dashboard ini: langkah 101 (Payroll & Keuangan Internal — kolom salaryBase sudah tersedia), 102 (Operasi & Dispatch), 103 (Pengetahuan & SOP), 104 (CRM Akun Korporat), 105 (Company OS satu atap RBAC + audit trail — AuditLog & hasRole sudah jadi fondasinya).
+- 📌 Token GitHub owner WAJIB di-revoke setelah sesi.
+
+## 3. Status Arsip (2026-12-14 — Task 79, v1.3.1)
 - ✅ **BUG bash nyata diperbaiki**: `scripts/ensure-pg.sh` patah sintaks sejak Task 78 (escape `\'` di printf single-quote → unexpected EOF → guard predev/bootstrap MATI sebelum satu baris dieksekusi) — ditulis ulang via heredoc; `bash -n` lolos, skrip dijalankan penuh di sandbox (initdb + start + `.env` dipulihkan + contract emit OK 30 model). Audit seluruh 15 skrip shell ter-track kedua repo: hanya 1 yang rusak, kini nol.
 - ✅ **Rekonsiliasi pasca-recycle sandbox**: lokal ff-merge ulang ke origin/main (78a4fd6) — seluruh kerja Task 77/78 aman di GitHub; 93/67 file "modified" = noise flip mode-file (0 baris konten) di-discard + `core.fileMode=false`.
 - ✅ **Review kode berisiko tinggi Task 77/78 tanpa temuan baru**: webhook revalidate (whitelist + batas 1–50 = kontrak sender batch 50), site-sync (batching + warn), admin-auth (timing-safe, seed idempoten) · CI kedua repo hijau · mirror versi konsisten.

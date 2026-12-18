@@ -22,11 +22,11 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.3.1";
+export const APP_VERSION = "1.4.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Guard Sandbox Pulih — ensure-pg.sh Hidup Kembali";
+export const RELEASE_NAME = "Company OS Fase 1 — ERP HRIS & Organisasi";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
-export const RELEASE_DATE = "2026-12-14";
+export const RELEASE_DATE = "2026-12-18";
 /** Channel rilis: stable | beta | alpha. */
 export const RELEASE_CHANNEL = "stable" as const;
 
@@ -51,6 +51,19 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.4.0",
+    date: "2026-12-18",
+    type: "minor",
+    name: "Company OS Fase 1 — ERP HRIS & Organisasi",
+    taskId: "100",
+    highlights: [
+      "ROADMAP-99 langkah 100 (FASE 13 'ERP & CRM Seluruh Karyawan') MULAI HIDUP di dashboard: tab 'ERP · HRIS' (role OWNER/ADMIN/MANAGER) — master data karyawan (profil, kontrak PKWT/PKWTT/PERCOBAAN/MAGANG/PROYEK, jabatan, divisi/tim), absensi & cuti, arsip dokumen kepegawaian — patuh UU 13/2003 + UU PDP 27/2022.",
+      "API /api/admin/hris (GET ringkasan+daftar, POST tambah, PATCH update) + /api/admin/hris/aktivitas (GET log gabungan, POST absensi/cuti/dokumen, PATCH keputusan cuti) — RBAC server-side hasRole (pola Task 78), AuditLog di tiap tulis (mandat PP Content OS #9); NIK & NPWP SELALU tersamar (4 karakter + ****) — data pribadi utuh tak pernah keluar dari server.",
+      "Fitur panel: 5 kartu ringkasan (aktif, cuti hari ini, kontrak habis ≤30 hari, absensi hari ini, cuti menunggu), search/filter status+divisi, paginasi, ekspor CSV; absensi idempoten (@@unique employee+date); cuti APPROVED mengisi absensi hari cuti otomatis kind=CUTI (idempoten upsert); dokumen ber-tautan + pengingat kedaluwarsa; nomor induk otomatis PPZ-<tahun>-NNN.",
+      "Kontrak skema: contract.prisma +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30 → 35 model — identik byte dengan repo saudara (hash-gate pola Task 77); facade db.ts ditambah 4 delegasi + 12 field tanggal; QA: smoke E2E scripts/smoke-hris.mjs 28 PASS/0 FAIL (RBAC 401, PDP masking, duplikat 409, absensi idempoten, cuti auto-attendance, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab HRIS → dialog tambah karyawan → tabel render NIK tersamar → console bersih.",
+    ],
+  },
   {
     version: "1.3.1",
     date: "2026-12-14",
@@ -123,11 +136,11 @@ export const CURRENT_RELEASE: ReleaseEntry = RELEASES[0];
 export const PLATFORM_STATS = {
   // Statistik aplikasi dashboard (situs publik punya statistik sendiri
   // di repo saudara — jangan tertukar; lihat TASK 76).
-  adminTabs: 12,
+  adminTabs: 13,
   moRegisters: 17,
   adminRoles: 6,
-  apiRoutes: 24,
-  prismaModels: 30,
+  apiRoutes: 26,
+  prismaModels: 35,
   // Statistik platform bersama yang dirujuk komponen warisan landing
   // (tidak dirender di dashboard, tetap dirawat agar build sehat dan
   // angka konsisten dengan situs publik):
