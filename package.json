@@ -1,6 +1,6 @@
 {
   "name": "pusatperizinan-web-id",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
@@ -20,6 +20,7 @@
     "db:verify": "prisma db verify",
     "db:plan": "prisma migration plan",
     "db:verify:strict": "prisma db verify --strict",
+    "ver:gen": "tsx scripts/gen-ver-json.ts",
     "db:migrate:preview": "prisma db migrate --show",
     "db:backup": "node scripts/backup-db.mjs",
     "db:import-sqlite": "node scripts/migrate-sqlite-to-postgres.mjs",
@@ -27,6 +28,7 @@
     "db:restore": "node scripts/restore-postgres-backup.mjs",
     "test:followup": "tsx scripts/verify-followup.ts",
     "test:hris": "node scripts/smoke-hris.mjs",
+    "test:payroll": "node scripts/smoke-payroll.mjs",
     "seo:ping": "node scripts/seo/auto-ping.mjs --daily",
     "seo:gsc": "node scripts/seo/auto-ping.mjs --rotation-only",
     "seo:google": "node scripts/seo/google-indexing.mjs --jobs",

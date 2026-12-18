@@ -9,7 +9,7 @@ import {
   Gauge, Users, Target, CalendarClock, MessageSquare, SearchCheck, BookUser,
   RefreshCw, LogOut, Menu, Database, Trash2, Radio, ShieldCheck,
   Bell, Volume2, VolumeX, Flame, Wallet, Newspaper, Building2, Briefcase,
-  Network,
+  Network, Banknote,
 } from "lucide-react";
 import { triggerRefresh, timeWIB, relativeTime } from "@/components/admin/shared";
 import { OverviewTab } from "@/components/admin/overview";
@@ -25,6 +25,7 @@ import { CmsTab } from "@/components/admin/cms";
 import { ServicesTab } from "@/components/admin/services";
 import { OperationsTab } from "@/components/admin/operations";
 import { HrisTab } from "@/components/admin/hris";
+import { PayrollTab } from "@/components/admin/payroll";
 import type { AdminRole } from "@/lib/admin-auth";
 
 // ============================================================
@@ -33,12 +34,13 @@ import type { AdminRole } from "@/lib/admin-auth";
 // ============================================================
 
 type TabId =
-  | "overview" | "hris" | "cms" | "services" | "operations" | "orders" | "leads"
+  | "overview" | "hris" | "payroll" | "cms" | "services" | "operations" | "orders" | "leads"
   | "pipeline" | "consult" | "chats" | "checks" | "collections" | "notifications";
 
 const NAV: { id: TabId; label: string; icon: typeof Gauge; roles: AdminRole[] }[] = [
   { id: "overview", label: "Mission Control", icon: Gauge, roles: ["OWNER", "ADMIN", "MANAGER"] },
   { id: "hris", label: "ERP · HRIS", icon: Network, roles: ["OWNER", "ADMIN", "MANAGER"] },
+  { id: "payroll", label: "ERP · Payroll", icon: Banknote, roles: ["OWNER", "ADMIN", "MANAGER"] },
   { id: "cms", label: "Konten & SEO", icon: Newspaper, roles: ["OWNER", "ADMIN", "EDITOR", "SEO"] },
   { id: "services", label: "Layanan (CMS)", icon: Building2, roles: ["OWNER", "ADMIN", "EDITOR", "CATALOG"] },
   { id: "operations", label: "Master Operations", icon: Briefcase, roles: ["OWNER", "ADMIN", "MANAGER", "EDITOR", "SEO", "CATALOG", "KARYAWAN"] },
@@ -341,7 +343,7 @@ export function AdminDashboard() {
           >
             <LogOut aria-hidden className="mr-2 h-4 w-4" /> Keluar
           </Button>
-          <p className="mt-3 px-1 text-[11px] text-stone-600">v1.4.0 · noindex · sesi 12 jam · satu DB dengan situs publik</p>
+          <p className="mt-3 px-1 text-[11px] text-stone-600">v1.5.0 · noindex · sesi 12 jam · satu DB dengan situs publik</p>
         </div>
       </aside>
 
@@ -437,6 +439,7 @@ export function AdminDashboard() {
         <main className="min-w-0 flex-1 p-4 md:p-6">
           {tab === "overview" && <OverviewTab />}
           {tab === "hris" && <HrisTab role={role} />}
+          {tab === "payroll" && <PayrollTab role={role} />}
           {tab === "cms" && <CmsTab />}
           {tab === "services" && <ServicesTab />}
           {tab === "operations" && <OperationsTab role={role} />}

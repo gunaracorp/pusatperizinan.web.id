@@ -1,3 +1,25 @@
+## 💰 [1.5.0] — 2026-12-18 — "Company OS Fase 2 — ERP Payroll & Keuangan Internal" (Task 101)
+
+ROADMAP-99 **langkah 101** (FASE 13) HIDUP di dashboard: tab **ERP · Payroll** — modul ERP kedua.
+
+### ✨ Added
+- **Tab `ERP · Payroll`** (role OWNER/ADMIN/MANAGER): 5 kartu (Karyawan Aktif · Periode Berjalan dgn status+jumlah slip+total · Gaji Dibayar bulan ini · Biaya Ops bulan ini · Arus Keluar tahun ini) · tabel 24 periode terakhir (status, jumlah slip, total, disetujui oleh, dibayar) · detail periode (daftar slip + edit bonus/komisi/potongan pada periode DRAFT) · catat/edit/hapus biaya operasional 8 kategori (OPERASIONAL/SEWA/UTILITAS/PAJAK_INTERNAL/MARKETING/ALAT/GAJI/LAINNYA) dgn tautan bukti · **arus kas keluar 12 bulan** (gaji periode PAID + biaya internal) · ekspor CSV slip.
+- **Siklus penggajian forward-only**: buat periode (unik per tahun+bulan, duplikat 409) → **generate slip idempoten** dari seluruh karyawan AKTIF (gaji pokok di-*snapshot* dari HRIS `salaryBase`; nomor slip `PS-<tahun>-<bulan>-NNN` berurut unik; catatan otomatis bila gaji pokok belum di-set di HRIS) → **APPROVE** (wajib ≥1 slip; tercatat approvedBy/approvedAt; slip terkunci) → **PAID** (paidAt serentak period + slip; arsip kekal — edit & hapus ditolak 409).
+- **Total slip dihitung SERVER**: `pokok + bonus + komisi − potongan` (batal ke nol) — nilai tak pernah dikirim dari client; input negatif ditolak aman (fallback nilai lama).
+- **API `/api/admin/payroll`**: GET (ringkasan + periode + biaya + arus kas, dan `?periode=` detail slip) · POST (`jenis: periode | slip-generate | biaya`) · PATCH (`jenis: periode APPROVE/PAID | slip | biaya`) · DELETE (`jenis: periode` DRAFT saja | `jenis: biaya`) — RBAC `hasRole` server-side OWNER/ADMIN/MANAGER (pola Task 78) + `AuditLog` di tiap tulis/hapus.
+- **Kontrak skema**: `contract.prisma` +3 model Payroll — `PayrollPeriod` (@@unique year+month) · `Payslip` (@@unique period+employee, slipNo unique) · `InternalExpense` — **35 → 38 model**, byte-identik dengan repo saudara (hash-gate Task 77); facade `src/lib/db.ts` +3 delegasi +2 field tanggal.
+- **Generator `scripts/ver.json`** (`npm run ver:gen`, pola generator repo saudara Task 76): mirror 1:1 dari `version.ts` — ver.json tak lagi disunting manual.
+
+### 🔒 Keamanan & Kepatuhan
+- **Terpisah tegas dari metrik revenue klien (langkah 67)**: modul ini hanya memuat keuangan INTERNAL (gaji, komisi afiliasi langkah 77, bonus tim, biaya operasional) — notice eksplisit di kepala tab; margin operasional terlihat jujur tanpa tercampur metrik klien.
+- Slip gaji di-proyeksikan sebagai identitas kerja ringan (nama, no induk, divisi) — tanpa kolom PDP sensitif; setiap tulis berjejak `AuditLog` (prasyarat langkah 105 Company OS).
+
+### 🧪 QA
+- Smoke E2E baru `scripts/smoke-payroll.mjs` (`npm run test:payroll`): **47 PASS / 0 FAIL** — 401 anonim, login RBAC, karyawan QA + snapshot gaji, duplikat periode 409, bulan 13 → 400, generate idempoten (2× → created 0, skipped konsisten), no slip unik & berurut, total server, nilai negatif aman, APPROVE wajib slip (400), kunci pasca-APPROVED (409), PAID forward-only (409), generate pada PAID (409), delete PAID (409), paidAt slip terisi, stats arus kas memuat gaji & biaya QA, biaya amount 0 → 400, biaya edit/hapus, jenis tak dikenal → 400, cascade cleanup bersih, audit Payroll berjejak (23 entri).
+- E2E browser: login RBAC → tab "ERP · Payroll" di NAV → notice + 5 kartu + tabel → dialog Buat Periode (Desember 2026) → periode DRAFT tampil → detail dgn tombol Generate Slip → hapus DRAFT → kembali kosong; **console 0 error**.
+- `tsc --noEmit` 0 error · `eslint .` 0 temuan · `prisma contract emit` + `db init` + `db sign` + `db verify` PASS (38 tabel) · regresi: smoke HRIS 28 PASS tetap hijau.
+- FIX QA: relasi `include employee` + proyeksi ringan (pola Task 100); skrip smoke membaca `DATABASE_URL` dari `.env` repo; periode QA PAID dibersihkan langsung via DB (arsip tak bisa dihapus API — by design).
+
 ## 🏢 [1.4.0] — 2026-12-18 — "Company OS Fase 1 — ERP HRIS & Organisasi" (Task 100)
 
 ROADMAP-99 **langkah 100** (FASE 13 "ERP & CRM Seluruh Karyawan" — langkah pertama ERP) MULAI HIDUP di dashboard: tab **ERP · HRIS**.

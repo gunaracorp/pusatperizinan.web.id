@@ -695,6 +695,7 @@ model Employee {
   attendances AttendanceRecord[]
   leaves      LeaveRequest[]
   documents   EmployeeDocument[]
+  payslips    Payslip[]
 
   @@index([status])
   @@index([division])
@@ -760,4 +761,78 @@ model EmployeeDocument {
 
   @@index([employeeId])
   @@index([expiresOn])
+}
+
+// ============================================================
+// ERP PAYROLL & KEUANGAN INTERNAL (FASE 13 langkah 101, Task 101)
+// Penggajian + slip gaji, komisi afiliasi & bonus tim, biaya
+// operasional, arus kas bulanan — TERPISAH TEGAS dari metrik
+// revenue klien (langkah 67) agar margin operasional terlihat
+// jujur. Modul hidup di dashboard pusatperizinan.web.id;
+// kontrak dimiliki repo publik (pola hash-gate Task 77).
+// ============================================================
+
+// PayrollPeriod: satu siklus penggajian bulanan — unik per
+// (tahun, bulan); siklus status DRAFT → APPROVED → PAID.
+model PayrollPeriod {
+  id         String    @id @onCreate(cuid(2))
+  year       Int       // tahun periode, mis. 2026
+  month      Int       // 1..12
+  status     String    @default("DRAFT") // DRAFT | APPROVED | PAID
+  note       String?
+  approvedBy String?
+  approvedAt DateTime?
+  paidAt     DateTime? // saat seluruh slip ditandai dibayar
+  createdBy  String    @default("admin")
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.updatedAt()
+
+  payslips Payslip[]
+
+  @@unique([year, month])
+  @@index([status])
+}
+
+// Payslip: slip gaji per karyawan per periode — salaryBase di-
+// snapshot saat generate (perubahan gaji pokok tak mengubah slip
+// lama); bonus & komisi afiliasi (langkah 77) & potongan di-
+// input per slip; total dihitung SERVER (base + bonus + komisi −
+// potongan) dan tidak pernah dikirim dari client.
+model Payslip {
+  id               String        @id @onCreate(cuid(2))
+  periodId         String
+  period           PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employeeId       String
+  employee         Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  slipNo           String        @unique // mis. PS-2026-12-0001
+  baseAmount       Int           @default(0) // snapshot salaryBase (Rp)
+  bonusAmount      Int           @default(0) // bonus tim (Rp)
+  commissionAmount Int           @default(0) // komisi afiliasi langkah 77 (Rp)
+  deductionAmount  Int           @default(0) // potongan: BPJS karyawan, dsb. (Rp)
+  totalAmount      Int           @default(0) // server: base+bonus+komisi−potongan
+  note             String?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        temporal.updatedAt()
+
+  @@unique([periodId, employeeId])
+  @@index([employeeId])
+}
+
+// InternalExpense: biaya operasional INTERNAL (sewa, utilitas,
+// pajak internal, marketing, alat) — bukan biaya per pesanan
+// klien; basis laporan arus kas bulanan sederhana.
+model InternalExpense {
+  id         String    @id @onCreate(cuid(2))
+  occurredOn DateTime  // tanggal kejadian biaya
+  category   String    @default("OPERASIONAL") // OPERASIONAL | SEWA | UTILITAS | PAJAK_INTERNAL | MARKETING | ALAT | GAJI | LAINNYA
+  amount     Int       // nilai biaya (Rp)
+  note       String?
+  receiptUrl String?   // tautan bukti (scan/kuitansi)
+  createdBy  String    @default("admin")
+  createdAt  DateTime  @default(now())
+  updatedAt  temporal.updatedAt()
+
+  @@index([occurredOn])
+  @@index([category])
 }

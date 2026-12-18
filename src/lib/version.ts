@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.4.0";
+export const APP_VERSION = "1.5.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Company OS Fase 1 — ERP HRIS & Organisasi";
+export const RELEASE_NAME = "Company OS Fase 2 — ERP Payroll & Keuangan Internal";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2026-12-18";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,19 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.5.0",
+    date: "2026-12-18",
+    type: "minor",
+    name: "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
+    taskId: "101",
+    highlights: [
+      "ROADMAP-99 langkah 101 (FASE 13) HIDUP di dashboard: tab 'ERP · Payroll' (role OWNER/ADMIN/MANAGER) — penggajian bulanan + slip gaji per karyawan, komisi afiliasi (langkah 77) & bonus tim, biaya operasional internal, laporan arus kas keluar bulanan — TERPISAH TEGAS dari metrik revenue klien (langkah 67) agar margin operasional terlihat jujur.",
+      "API /api/admin/payroll (GET ringkasan+periode+biaya+arus kas & detail ?periode=, POST jenis periode/slip-generate/biaya, PATCH jenis periode APPROVE/PAID + slip + biaya, DELETE periode DRAFT/biaya) — RBAC hasRole server-side (pola Task 78) + AuditLog tiap tulis; total slip dihitung SERVER (pokok + bonus + komisi − potongan, tak pernah dari client); siklus periode FORWARD-ONLY DRAFT → APPROVED → PAID dan terkunci setelah dibayar (edit slip 409, delete arsip 409).",
+      "Fitur panel: 5 kartu (karyawan aktif, periode berjalan, gaji dibayar bulan ini, biaya ops bulan ini, arus keluar tahun ini) · tabel 24 periode terakhir · detail slip dgn edit bonus/komisi/potongan (hanya DRAFT) · generate slip idempoten dari karyawan AKTIF (gaji pokok di-snapshot dari HRIS field salaryBase; no slip PS-<tahun>-<bulan>-NNN berurut; catatan otomatis bila gaji belum di-set) · catat/edit/hapus biaya 8 kategori dgn tautan bukti · arus kas 12 bulan (gaji PAID + biaya internal) · ekspor CSV slip.",
+      "Kontrak skema: contract.prisma +3 model Payroll (PayrollPeriod @@unique year+month, Payslip @@unique period+employee + slipNo unique, InternalExpense) 35 → 38 model — byte-identik dgn repo saudara (hash-gate pola Task 77); facade db.ts +3 delegasi + 2 field tanggal; QA: smoke E2E baru scripts/smoke-payroll.mjs 47 PASS/0 FAIL (RBAC 401, duplikat periode 409, generate idempoten, snapshot gaji, total server, kunci pasca-APPROVED, PAID forward-only, biaya validasi, arus kas, audit, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab Payroll → dialog buat periode → tabel DRAFT → detail → hapus DRAFT → console bersih.",
+    ],
+  },
   {
     version: "1.4.0",
     date: "2026-12-18",
@@ -136,11 +149,11 @@ export const CURRENT_RELEASE: ReleaseEntry = RELEASES[0];
 export const PLATFORM_STATS = {
   // Statistik aplikasi dashboard (situs publik punya statistik sendiri
   // di repo saudara — jangan tertukar; lihat TASK 76).
-  adminTabs: 13,
+  adminTabs: 14,
   moRegisters: 17,
   adminRoles: 6,
-  apiRoutes: 26,
-  prismaModels: 35,
+  apiRoutes: 27,
+  prismaModels: 38,
   // Statistik platform bersama yang dirujuk komponen warisan landing
   // (tidak dirender di dashboard, tetap dirawat agar build sehat dan
   // angka konsisten dengan situs publik):

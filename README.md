@@ -53,7 +53,7 @@
 | ⚡ | [Quick Start — 5 Menit](#-quick-start--5-menit) | Clone → install → jalan → login |
 | 01 | [Ringkasan Proyek](#01-ringkasan-proyek) | Gambaran, identitas teknis, statistik |
 | 02 | [Arsitektur: Dua Aplikasi, Satu Database](#02-arsitektur-dua-aplikasi-satu-database) | "Pisah tapi nyambung" + diagram mermaid |
-| 03 | [Peta Fitur Mission Control](#03-peta-fitur-mission-control) | 13 tab × peran + matriks RBAC |
+| 03 | [Peta Fitur Mission Control](#03-peta-fitur-mission-control) | 14 tab × peran + matriks RBAC |
 | 04 | [Master Operations — 17 Register](#04-master-operations--17-register) | Model MoEntry, CRUD, CSV, audit |
 | 05 | [Keamanan, RBAC, dan Token Sesi](#05-keamanan-rbac-dan-token-sesi) | scrypt, HMAC, throttle, scheduler |
 | 06 | [Peta API — 24 Route](#06-peta-api--24-route) | Semua endpoint + guard per role |
@@ -130,7 +130,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 
 ### Gambaran kemampuan
 
-- **Mission Control 13 tab** — overview KPI, **ERP · HRIS (master karyawan, absensi & cuti, arsip dokumen — UU 13/2003 & UU PDP, NIK/NPWP tersamar server-side)**, Konten & SEO (blog), Layanan (CMS), Master Operations (17 register), Pesanan (+refund & tanda tangan), Leads (+follow-up 24/48/72 jam), Pipeline, Konsultasi, Chat, AI Checker, Database koleksi, Notifikasi (Telegram/WA) — navigasi difilter per role.
+- **Mission Control 14 tab** — overview KPI, **ERP · HRIS (master karyawan, absensi & cuti, arsip dokumen — UU 13/2003 & UU PDP, NIK/NPWP tersamar server-side)**, **ERP · Payroll (v1.5.0 — periode gaji bulanan + slip, komisi & bonus, biaya operasional, arus kas — terpisah dari metrik revenue klien)**, Konten & SEO (blog), Layanan (CMS), Master Operations (17 register), Pesanan (+refund & tanda tangan), Leads (+follow-up 24/48/72 jam), Pipeline, Konsultasi, Chat, AI Checker, Database koleksi, Notifikasi (Telegram/WA) — navigasi difilter per role.
 - **RBAC 6 akun default × 7 role** (`OWNER/ADMIN/MANAGER/EDITOR/SEO/CATALOG/KARYAWAN`) — login username/email + password, password di-hash scrypt + salt per user, sesi token HMAC-SHA256 di cookie httpOnly 12 jam, dan **re-check `isActive` ke database pada setiap request** — akun yang dinonaktifkan langsung gugur tanpa menunggu sesi berakhir.
 - **Master Operations 17 register** dari workbook owner (klien, prospek, proyek, tugas, invoice, keuangan, refund, harga, mitra, risiko, SOP, keluhan CAPA, follow-up, dokumen, legalitas, akun, perubahan) — model `MoEntry` dengan kolom JSON terstruktur per register, CRUD + pencarian + filter status + ekspor CSV + **audit trail otomatis** tiap aksi.
 - **CMS Layanan & Konten** pindah utuh dari situs publik: terbitkan/ubah/hapus layanan katalog dan post blog → webhook revalidate + ping IndexNow otomatis ke situs publik.
@@ -146,13 +146,13 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 | UI | React **19** · Tailwind **4** · shadcn/ui (Radix) · lucide-react |
 | Bahasa | TypeScript **5.9.3** `strict` |
 | Database | PostgreSQL (prod) / embedded-postgres (sandbox dev) via **Prisma ORM 8 contract-first** |
-| Kontrak data | `src/prisma/contract.prisma` — **35 model** kanonik (incl. 4 ERP HRIS), dipatok `scripts/verify-prisma-contract.mjs` |
+| Kontrak data | `src/prisma/contract.prisma` — **38 model** kanonik (incl. 4 ERP HRIS + 3 Payroll), dipatok `scripts/verify-prisma-contract.mjs` |
 | Auth | RBAC AdminUser (scrypt) + token HMAC cookie `pp_admin_token` 12 jam + throttle login |
 | Sinkron cache | `POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate` (Bearer `REVALIDATE_SECRET`) |
 | Scheduler | **TIDAK AKTIF di app ini** — sweep follow-up/recovery = monopoli situs publik (§05) |
 | Deploy | Hostinger Node.js (`.next/standalone/server.js`) + Caddy reverse proxy |
 | CI | GitHub Actions — PostgreSQL 16 service, build + smoke + verifikasi kontrak |
-| Versi | **1.4.0** "Company OS Fase 1 — ERP HRIS & Organisasi" — 2026-12-18 (WIB) |
+| Versi | **1.5.0** "Company OS Fase 2 — ERP Payroll & Keuangan Internal" — 2026-12-18 (WIB) |
 
 ---
 
@@ -161,13 +161,13 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 ```mermaid
 flowchart LR
     subgraph DASH["pusatperizinan.web.id — repo ini"]
-        MC["🔐 Mission Control<br/>13 tab · RBAC 6 akun<br/>Next.js 16 standalone"]
+        MC["🔐 Mission Control<br/>14 tab · RBAC 6 akun<br/>Next.js 16 standalone"]
         API["24 API Route<br/>/api/admin/*<br/>guard per role"]
         SYNC["site-sync.ts<br/>pingMainRevalidate()"]
     end
 
     subgraph DB[("PostgreSQL — SATU DATABASE<br/>DATABASE_URL identik di kedua app")]
-        CONTRACT["35 model<br/>kontrak kanonik<br/>contract.prisma"]
+        CONTRACT["38 model<br/>kontrak kanonik<br/>contract.prisma"]
     end
 
     subgraph PUB["pusatperizinan.com — repo saudara"]
@@ -189,7 +189,7 @@ flowchart LR
 
 ### Dua lapis "nyambung"
 
-1. **Lapis data — satu database.** Kedua aplikasi memakai nilai `DATABASE_URL` yang **identik**. Dashboard menulis, situs publik membaca — tidak ada replikasi, tidak ada lag, tidak ada konflik data. Skema didefinisikan **sekali** di kontrak kanonik (`src/prisma/contract.prisma`, 35 model) dan dipatok hash oleh `scripts/verify-prisma-contract.mjs` di kedua repo.
+1. **Lapis data — satu database.** Kedua aplikasi memakai nilai `DATABASE_URL` yang **identik**. Dashboard menulis, situs publik membaca — tidak ada replikasi, tidak ada lag, tidak ada konflik data. Skema didefinisikan **sekali** di kontrak kanonik (`src/prisma/contract.prisma`, 38 model) dan dipatok hash oleh `scripts/verify-prisma-contract.mjs` di kedua repo.
 2. **Lapis cache — webhook revalidate.** Situs publik memakai ISR (`revalidate = 300` detik) sebagai fallback. Saat konten terbit/ubah/hapus dari dashboard, `pingMainRevalidate()` memanggil `POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate` (Bearer `REVALIDATE_SECRET`, maks 50 path per panggilan) → `revalidatePath()` instan di situs publik. Pengunjung melihat konten baru **dalam hitungan detik**, bukan menunggu 5 menit.
 
 ### Batas tanggung jawab (dipatuhi ketat)
@@ -232,6 +232,8 @@ Semua tab ada di satu halaman `/admin` (single-page dashboard, komponen `src/com
 | 13 | **Database Koleksi** | cek lisensi, subscriber, testimoni, dsb. (read collection) | MANAGER |
 | 14 | **Notifikasi** | pengaturan Telegram/WA + log notifikasi | ADMIN |
 | 15 | **Manajemen Tim** (via `PATCH /api/admin/users`) | aktif/nonaktifkan akun, ganti password — hanya OWNER | OWNER |
+| 16 | **ERP · HRIS** (v1.4.0, langkah 100) | master karyawan (no induk otomatis, status kerja UU 13/2003, kontrak + peringatan ≤30 hari, salaryBase), absensi idempoten, cuti dgn keputusan + absensi otomatis, arsip dokumen kepegawaian; NIK/NPWP tersamar server-side (UU PDP) | MANAGER |
+| 17 | **ERP · Payroll** (v1.5.0, langkah 101) | periode gaji bulanan (DRAFT → APPROVED → PAID forward-only), generate slip idempoten dari karyawan AKTIF (snapshot salaryBase, no slip PS-YYYY-MM-NNN), edit bonus/komisi/potongan (DRAFT saja), biaya operasional 8 kategori + bukti, arus kas keluar 12 bulan, CSV slip — terpisah tegas dari metrik revenue klien | MANAGER |
 
 > Guard tulis dieksekusi **server-side** di setiap route (bukan hanya menyembunyikan tombol di UI) — karyawan yang memanggil API tulis langsung mendapat `403`.
 
@@ -301,7 +303,7 @@ sequenceDiagram
 | Re-check live | `verifyToken` membaca `AdminUser.isActive` **setiap request** — akun dinonaktifkan langsung gugur |
 | Perbandingan | `crypto.timingSafeEqual` untuk HMAC & password (tahan-timing) |
 | Throttle login | `login-throttle.ts` (v1.1.0) — sliding window per IP+username, 5 gagal/10 menit → kunci 10 menit, HTTP 429 + `Retry-After`, GC bucket anti-bocor memori |
-| Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; penulisan **ERP HRIS** (v1.4.0): `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER` |
+| Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; penulisan **ERP HRIS** (v1.4.0): `OWNER/ADMIN/MANAGER`; penulisan **ERP Payroll** (v1.5.0): `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER` |
 | Seed otomatis | `ensureAdminUsersSeeded()` idempoten — mengisi 6 akun default bila tabel kosong (dipanggil saat login pertama; bootstrap tanpa terminal) |
 | Login | **WAJIB username akun RBAC** sejak v1.3.0 (Task 78) — jalur legacy `{password}` saja (env `ADMIN_PASSWORD` → role ADMIN) **DIHAPUS total** dari server + UI; cookie sesi format lama otomatis gugur |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
@@ -384,7 +386,7 @@ pusatperizinan.web.id/
 │   │   ├── version.ts                  → ⭐ SINGLE SOURCE OF TRUTH VERSI
 │   │   └── site.ts / privacy-content.ts / …
 │   ├── prisma/
-│   │   └── contract.prisma             → ⭐ kontrak kanonik 35 model
+│   │   └── contract.prisma             → ⭐ kontrak kanonik 38 model
 │   └── instrumentation.ts              → Sentry env-gated (scheduler TIDAK ada — v1.1.0)
 ├── scripts/
 │   ├── ver.json                        → mirror mesin-baca dari version.ts
@@ -732,11 +734,11 @@ Salin `.env.example` → `.env`, isi nilai. **Nilai nyata hanya di env runtime �
 
 ### Pola "kontrak kanonik"
 
-- Sumber skema = **`src/prisma/contract.prisma`** (35 model) — file ini disalin 1:1 di kedua repo dan dipatok `storageHash` oleh `scripts/verify-prisma-contract.mjs` saat build. CI gagal bila kontrak dua repo berbeda.
+- Sumber skema = **`src/prisma/contract.prisma`** (38 model) — file ini disalin 1:1 di kedua repo dan dipatok `storageHash` oleh `scripts/verify-prisma-contract.mjs` saat build. CI gagal bila kontrak dua repo berbeda.
 - Artefak runtime (`generated/prisma8/contract.{json,d.ts}`) **di-emit**, bukan di-commit — jalan setiap `npm install` / `npm run build`.
 - Aplikasi mengakses DB via dua lapis: `src/prisma/db.ts` (native ORM 8) + `src/lib/db.ts` (facade delegate gaya Prisma 7 — flattening compound-unique & filter builder) sehingga kode bisnis tetap ergonomis.
 
-### 35 model (kelompok bisnis)
+### 38 model (kelompok bisnis)
 
 | Kelompok | Model |
 |---|---|
@@ -747,6 +749,7 @@ Salin `.env.example` → `.env`, isi nilai. **Nilai nyata hanya di env runtime �
 | Konten | `Post`, `ServiceCategory`, `Service`, `ServicePrice`, `ContentPage`, `ContentRevision`, `MediaAsset`, `Redirect` |
 | Portal klien | `ClientUser` (v1.63.0, dari repo saudara) |
 | ERP HRIS (v1.4.0, langkah 100) | `Employee`, `AttendanceRecord`, `LeaveRequest`, `EmployeeDocument` — modul **ERP · HRIS** di dashboard ini |
+| ERP Payroll (v1.5.0, langkah 101) | `PayrollPeriod`, `Payslip`, `InternalExpense` — modul **ERP · Payroll** di dashboard ini (keuangan internal, terpisah dari metrik revenue klien) |
 | Admin & audit | `AdminUser`, `AuditLog` |
 
 ### Perintah yang tersedia

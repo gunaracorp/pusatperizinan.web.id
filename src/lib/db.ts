@@ -54,6 +54,13 @@ const MODEL_NAMES = {
   attendanceRecord: "AttendanceRecord",
   leaveRequest: "LeaveRequest",
   employeeDocument: "EmployeeDocument",
+  // v1.5.0 — ERP Payroll & Keuangan Internal (FASE 13 langkah 101,
+  // Task 101): siklus penggajian bulanan, slip gaji per karyawan,
+  // biaya operasional internal — terpisah tegas dari metrik revenue
+  // klien (langkah 67).
+  payrollPeriod: "PayrollPeriod",
+  payslip: "Payslip",
+  internalExpense: "InternalExpense",
 } as const;
 
 type ModelName = keyof typeof MODEL_NAMES;
@@ -87,6 +94,8 @@ const DATETIME_FIELDS = new Set([
   "birthDate", "contractStart", "contractEnd", "joinedAt",
   "date", "checkIn", "checkOut", "startDate", "endDate", "decidedAt",
   "issuedOn", "expiresOn",
+  // ERP Payroll (v1.5.0, langkah 101)
+  "approvedAt", "occurredOn",
 ]);
 
 /**

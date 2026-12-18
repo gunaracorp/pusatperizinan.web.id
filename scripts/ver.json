@@ -7,9 +7,9 @@
     "url": "https://pusatperizinan.web.id"
   },
   "version": {
-    "current": "1.4.0",
-    "label": "v1.4.0 — Company OS Fase 1 — ERP HRIS & Organisasi",
-    "releaseName": "Company OS Fase 1 — ERP HRIS & Organisasi",
+    "current": "1.5.0",
+    "label": "v1.5.0 — Company OS Fase 2 — ERP Payroll & Keuangan Internal",
+    "releaseName": "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
     "releasedAt": "2026-12-18",
     "channel": "stable",
     "timezone": "Asia/Jakarta (WIB)",
@@ -17,11 +17,11 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "stats": {
-    "adminTabs": 13,
+    "adminTabs": 14,
     "moRegisters": 17,
     "adminRoles": 6,
-    "apiRoutes": 26,
-    "prismaModels": 35,
+    "apiRoutes": 27,
+    "prismaModels": 38,
     "indexedUrls": 11898,
     "sitemapSections": 16,
     "orderableServices": 1500,
@@ -38,21 +38,34 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "releases": {
-    "total": 6,
+    "total": 7,
     "current": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "date": "2026-12-18",
       "type": "minor",
-      "name": "Company OS Fase 1 — ERP HRIS & Organisasi",
-      "taskId": "100",
+      "name": "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
+      "taskId": "101",
       "highlights": [
-        "ROADMAP-99 langkah 100 (FASE 13 'ERP & CRM Seluruh Karyawan') MULAI HIDUP di dashboard: tab 'ERP · HRIS' (role OWNER/ADMIN/MANAGER) — master data karyawan (profil, kontrak PKWT/PKWTT/PERCOBAAN/MAGANG/PROYEK, jabatan, divisi/tim), absensi & cuti, arsip dokumen kepegawaian — patuh UU 13/2003 + UU PDP 27/2022.",
-        "API /api/admin/hris (GET ringkasan+daftar, POST tambah, PATCH update) + /api/admin/hris/aktivitas (GET log gabungan, POST absensi/cuti/dokumen, PATCH keputusan cuti) — RBAC server-side hasRole (pola Task 78), AuditLog di tiap tulis; NIK & NPWP SELALU tersamar — data pribadi utuh tak pernah keluar dari server.",
-        "Fitur panel: 5 kartu ringkasan, search/filter status+divisi, paginasi, ekspor CSV; absensi idempoten; cuti APPROVED mengisi absensi otomatis kind=CUTI; dokumen ber-tautan + pengingat kedaluwarsa; nomor induk otomatis PPZ-<tahun>-NNN.",
-        "Kontrak skema +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30 → 35 model — identik byte dgn repo saudara (hash-gate Task 77); QA: smoke E2E 28 PASS/0 FAIL + tsc 0 + eslint 0 + E2E browser."
+        "ROADMAP-99 langkah 101 (FASE 13) HIDUP di dashboard: tab 'ERP · Payroll' (role OWNER/ADMIN/MANAGER) — penggajian bulanan + slip gaji per karyawan, komisi afiliasi (langkah 77) & bonus tim, biaya operasional internal, laporan arus kas keluar bulanan — TERPISAH TEGAS dari metrik revenue klien (langkah 67) agar margin operasional terlihat jujur.",
+        "API /api/admin/payroll (GET ringkasan+periode+biaya+arus kas & detail ?periode=, POST jenis periode/slip-generate/biaya, PATCH jenis periode APPROVE/PAID + slip + biaya, DELETE periode DRAFT/biaya) — RBAC hasRole server-side (pola Task 78) + AuditLog tiap tulis; total slip dihitung SERVER (pokok + bonus + komisi − potongan, tak pernah dari client); siklus periode FORWARD-ONLY DRAFT → APPROVED → PAID dan terkunci setelah dibayar (edit slip 409, delete arsip 409).",
+        "Fitur panel: 5 kartu (karyawan aktif, periode berjalan, gaji dibayar bulan ini, biaya ops bulan ini, arus keluar tahun ini) · tabel 24 periode terakhir · detail slip dgn edit bonus/komisi/potongan (hanya DRAFT) · generate slip idempoten dari karyawan AKTIF (gaji pokok di-snapshot dari HRIS field salaryBase; no slip PS-<tahun>-<bulan>-NNN berurut; catatan otomatis bila gaji belum di-set) · catat/edit/hapus biaya 8 kategori dgn tautan bukti · arus kas 12 bulan (gaji PAID + biaya internal) · ekspor CSV slip.",
+        "Kontrak skema: contract.prisma +3 model Payroll (PayrollPeriod @@unique year+month, Payslip @@unique period+employee + slipNo unique, InternalExpense) 35 → 38 model — byte-identik dgn repo saudara (hash-gate pola Task 77); facade db.ts +3 delegasi + 2 field tanggal; QA: smoke E2E baru scripts/smoke-payroll.mjs 47 PASS/0 FAIL (RBAC 401, duplikat periode 409, generate idempoten, snapshot gaji, total server, kunci pasca-APPROVED, PAID forward-only, biaya validasi, arus kas, audit, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab Payroll → dialog buat periode → tabel DRAFT → detail → hapus DRAFT → console bersih."
       ]
     },
     "history": [
+      {
+        "version": "1.5.0",
+        "date": "2026-12-18",
+        "type": "minor",
+        "name": "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
+        "taskId": "101",
+        "highlights": [
+          "ROADMAP-99 langkah 101 (FASE 13) HIDUP di dashboard: tab 'ERP · Payroll' (role OWNER/ADMIN/MANAGER) — penggajian bulanan + slip gaji per karyawan, komisi afiliasi (langkah 77) & bonus tim, biaya operasional internal, laporan arus kas keluar bulanan — TERPISAH TEGAS dari metrik revenue klien (langkah 67) agar margin operasional terlihat jujur.",
+          "API /api/admin/payroll (GET ringkasan+periode+biaya+arus kas & detail ?periode=, POST jenis periode/slip-generate/biaya, PATCH jenis periode APPROVE/PAID + slip + biaya, DELETE periode DRAFT/biaya) — RBAC hasRole server-side (pola Task 78) + AuditLog tiap tulis; total slip dihitung SERVER (pokok + bonus + komisi − potongan, tak pernah dari client); siklus periode FORWARD-ONLY DRAFT → APPROVED → PAID dan terkunci setelah dibayar (edit slip 409, delete arsip 409).",
+          "Fitur panel: 5 kartu (karyawan aktif, periode berjalan, gaji dibayar bulan ini, biaya ops bulan ini, arus keluar tahun ini) · tabel 24 periode terakhir · detail slip dgn edit bonus/komisi/potongan (hanya DRAFT) · generate slip idempoten dari karyawan AKTIF (gaji pokok di-snapshot dari HRIS field salaryBase; no slip PS-<tahun>-<bulan>-NNN berurut; catatan otomatis bila gaji belum di-set) · catat/edit/hapus biaya 8 kategori dgn tautan bukti · arus kas 12 bulan (gaji PAID + biaya internal) · ekspor CSV slip.",
+          "Kontrak skema: contract.prisma +3 model Payroll (PayrollPeriod @@unique year+month, Payslip @@unique period+employee + slipNo unique, InternalExpense) 35 → 38 model — byte-identik dgn repo saudara (hash-gate pola Task 77); facade db.ts +3 delegasi + 2 field tanggal; QA: smoke E2E baru scripts/smoke-payroll.mjs 47 PASS/0 FAIL (RBAC 401, duplikat periode 409, generate idempoten, snapshot gaji, total server, kunci pasca-APPROVED, PAID forward-only, biaya validasi, arus kas, audit, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab Payroll → dialog buat periode → tabel DRAFT → detail → hapus DRAFT → console bersih."
+        ]
+      },
       {
         "version": "1.4.0",
         "date": "2026-12-18",
@@ -61,9 +74,9 @@
         "taskId": "100",
         "highlights": [
           "ROADMAP-99 langkah 100 (FASE 13 'ERP & CRM Seluruh Karyawan') MULAI HIDUP di dashboard: tab 'ERP · HRIS' (role OWNER/ADMIN/MANAGER) — master data karyawan (profil, kontrak PKWT/PKWTT/PERCOBAAN/MAGANG/PROYEK, jabatan, divisi/tim), absensi & cuti, arsip dokumen kepegawaian — patuh UU 13/2003 + UU PDP 27/2022.",
-          "API /api/admin/hris (GET ringkasan+daftar, POST tambah, PATCH update) + /api/admin/hris/aktivitas (GET log gabungan, POST absensi/cuti/dokumen, PATCH keputusan cuti) — RBAC server-side hasRole (pola Task 78), AuditLog di tiap tulis; NIK & NPWP SELALU tersamar — data pribadi utuh tak pernah keluar dari server.",
-          "Fitur panel: 5 kartu ringkasan, search/filter status+divisi, paginasi, ekspor CSV; absensi idempoten; cuti APPROVED mengisi absensi otomatis kind=CUTI; dokumen ber-tautan + pengingat kedaluwarsa; nomor induk otomatis PPZ-<tahun>-NNN.",
-          "Kontrak skema +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30 → 35 model — identik byte dgn repo saudara (hash-gate Task 77); QA: smoke E2E 28 PASS/0 FAIL + tsc 0 + eslint 0 + E2E browser."
+          "API /api/admin/hris (GET ringkasan+daftar, POST tambah, PATCH update) + /api/admin/hris/aktivitas (GET log gabungan, POST absensi/cuti/dokumen, PATCH keputusan cuti) — RBAC server-side hasRole (pola Task 78), AuditLog di tiap tulis (mandat PP Content OS #9); NIK & NPWP SELALU tersamar (4 karakter + ****) — data pribadi utuh tak pernah keluar dari server.",
+          "Fitur panel: 5 kartu ringkasan (aktif, cuti hari ini, kontrak habis ≤30 hari, absensi hari ini, cuti menunggu), search/filter status+divisi, paginasi, ekspor CSV; absensi idempoten (@@unique employee+date); cuti APPROVED mengisi absensi hari cuti otomatis kind=CUTI (idempoten upsert); dokumen ber-tautan + pengingat kedaluwarsa; nomor induk otomatis PPZ-<tahun>-NNN.",
+          "Kontrak skema: contract.prisma +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30 → 35 model — identik byte dengan repo saudara (hash-gate pola Task 77); facade db.ts ditambah 4 delegasi + 12 field tanggal; QA: smoke E2E scripts/smoke-hris.mjs 28 PASS/0 FAIL (RBAC 401, PDP masking, duplikat 409, absensi idempoten, cuti auto-attendance, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab HRIS → dialog tambah karyawan → tabel render NIK tersamar → console bersih."
         ]
       },
       {
@@ -74,8 +87,8 @@
         "taskId": "79",
         "highlights": [
           "BUG bash nyata diperbaiki: scripts/ensure-pg.sh (guard predev/bootstrap sandbox) patah sintaks sejak Task 78 — baris ADMIN_SEED_PASSWORDS ditambahkan dengan escape backslash-quote di dalam format-string printf single-quote, pasangan quote jadi kacau (bash: unexpected EOF) dan skrip gagal SEBELUM satu baris pun dieksekusi — npm run dev di sandbox ikut mati total. Kini ditulis ulang dengan heredoc yang bebas kelas bug escape kutip.",
-          "Koreksi sekalian: komentar stale “skema 14 model” → 30 model (contract.prisma kanonik) dan header file kini menyebut pusatperizinan.web.id.",
-          "Verifikasi: bash -n lolos; skrip dijalankan penuh di sandbox (initdb + start PostgreSQL + .env dipulihkan); QA basis kode: tsc 0 error, eslint 0 temuan, contract emit OK (30 model)."
+          "Koreksi sekalian: komentar stale “skema 14 model” → 30 model (contract.prisma kanonik) dan header file kini menyebut pusatperizinan.web.id (salinan Task 75 dulu memakai judul repo saudara).",
+          "Verifikasi: bash -n lolos; skrip dijalankan penuh di sandbox (initdb + start PostgreSQL + .env dipulihkan) dan QA basis kode sebelum commit: tsc --noEmit 0 error, eslint 0 temuan (node_modules lengkap), prisma contract emit OK (30 model)."
         ]
       },
       {
@@ -86,8 +99,9 @@
         "taskId": "78",
         "highlights": [
           "P5 tingkat lanjut ditutup: SEMUA endpoint tulis dashboard (19 endpoint / 27 method tulis, termasuk 17 endpoint / 23 method yang baru digate) kini ber-gate hasRole server-side — dulu 17 endpoint cukup 'sudah login' sehingga role apa pun (mis. EDITOR atau KARYAWAN) bisa mengubah status pesanan, memutus refund, menghapus layanan, dan menyentuh pengaturan notifikasi asal punya cookie valid.",
-          "Jalur login legacy ADMIN_PASSWORD dihapus total — login WAJIB username akun RBAC; cookie sesi format lama otomatis gugur.",
-          "CI & skrip smoke pindah ke login RBAC (ADMIN_USERNAME + ADMIN_SEED_PASSWORDS); dokumen env disinkron 6 titik."
+          "Jalur login legacy ADMIN_PASSWORD DIHAPUS total (fungsi adminPassword, token format lama expiry.hmac, fallback {password} tanpa username) — login kini WAJIB username akun RBAC; UI login menonaktifkan tombol Masuk sampai username terisi; cookie sesi format lama otomatis gugur.",
+          "Matriks role mengikuti NAV UI: Pesanan/Refund/Tanda-tangan = OWNER/ADMIN/MANAGER; Konten/Blog/Editorial = OWNER/ADMIN/EDITOR/SEO; Layanan/Kategori = OWNER/ADMIN/EDITOR/CATALOG; Leads/Konsultasi = +KARYAWAN; Checker = OWNER/ADMIN/KARYAWAN; Database = +MANAGER/CATALOG; Notifikasi & alat data demo = OWNER/ADMIN; manajemen Pengguna tetap OWNER.",
+          "Konsistensi UI: tombol Isi/Hapus Data Demo disembunyikan untuk role lain (server menolak 403); skrip smoke QA & dokumentasi env disinkron ke login RBAC (ADMIN_USERNAME + ADMIN_PASSWORD = password akun, bukan lagi jalur bypass)."
         ]
       },
       {
@@ -97,9 +111,10 @@
         "name": "Sinkron Penuh — Webhook Blog, Batch Revalidate & Nol Kredensial",
         "taskId": "77",
         "highlights": [
-          "I-03: publish/unpublish/hapus blog kini memicu webhook revalidate ke situs publik (dulu hanya IndexNow).",
-          "I-04: pengirim webhook dipecah batch 50 dan semua dikirim; kegagalan dicatat console.warn (dulu diam).",
-          "I-01: 6 password default dihapus dari kode & README (bootstrap via env ADMIN_SEED_PASSWORDS / log [ADMIN-SEED])."
+          "I-03 ditutup: publish/unpublish/hapus blog kini MEMICU webhook revalidate ke situs publik (dulu hanya IndexNow — cache /blog/<slug> di pusatperizinan.com basi sampai ISR 300 s menangkapnya; pengunjung bisa melihat artikel lama/hilang selama ±5 menit).",
+          "I-04 ditutup: pingMainRevalidate tidak lagi membuang path ke-51+ secara diam (slice(0,50)) — kini dipecah batch 50 dan SEMUA dikirim; secret kosong & kegagalan fetch dicatat console.warn di log Vercel (dulu ditelan tanpa jejak).",
+          "I-01 ditutup: 6 password default TIDAK ada lagi di kode/README — bootstrap via env ADMIN_SEED_PASSWORDS (JSON per akun) atau password acak kripto yang dicetak SEKALI ke log server [ADMIN-SEED]; akun lama di database tidak terpengaruh.",
+          "P6: contract.prisma byte-identik dengan repo publik (sha256 299751c7... sama) + CI hash-gate dua arah mencegah drift kontrak database; .gitignore lockfile kini di-commit (build reproducible)."
         ]
       },
       {
@@ -109,9 +124,10 @@
         "name": "Perisai Mission Control — Hardening Keamanan & Sinkronisasi",
         "taskId": "76",
         "highlights": [
-          "FIX KRITIS: gate login /admin meng-await verifyToken (dulu: dashboard ter-serve ke anonim + reload loop).",
-          "FIX KRITIS: /api/admin/followup & /api/admin/recovery menolak akses anonim (dulu: PII lead/order bocor).",
-          "Hardening: throttle login anti-brute-force, scheduler follow-up dimatikan di dashboard, next.config dibersihkan, ver.json + /api/version kini turunan version.ts."
+          "FIX KRITIS: gate login /admin kini meng-await verifyToken — sebelumnya Promise selalu truthy sehingga dashboard ter-serve ke pengunjung anonim dan client terjebak reload loop tak berujung.",
+          "FIX KRITIS: GET /api/admin/followup dan /api/admin/recovery kini benar-benar menolak akses anonim (401) — sebelumnya antrean berisi PII (nama, WhatsApp, nilai kontrak, link pembayaran) bisa ditarik siapa pun.",
+          "Hardening: throttle login anti-brute-force per IP+username (5 gagal / 10 menit → kunci 10 menit, HTTP 429 + Retry-After), scheduler follow-up dimatikan di dashboard (mencegah dobel-kirim pesan pada DB bersama dengan situs publik), next.config dibersihkan dari rewrite/redirect warisan situs publik yang mengarah ke route tidak ada.",
+          "Sinkronisasi versi penuh: scripts/ver.json + /api/version diperbaiki dan kini 100% turunan version.ts; .env.example baru (25+ variabel terdokumentasi); 3 tests shell warisan yang merujuk infrastruktur tidak ada dihapus."
         ]
       },
       {
@@ -121,9 +137,9 @@
         "name": "Mission Control Terpisah — RBAC + Master Operations",
         "taskId": "75",
         "highlights": [
-          "Dashboard admin berdiri sendiri di pusatperizinan.web.id — satu database PostgreSQL bersama pusatperizinan.com.",
-          "RBAC 6 akun default (scrypt + token HMAC cookie httpOnly 12 jam, seed otomatis idempoten).",
-          "Master Operations 17 register (MoEntry): CRUD + search + filter + CSV + audit trail; webhook revalidate lintas-app."
+          "Dashboard admin berdiri sendiri di pusatperizinan.web.id (Task 75: pemisahan dari repo situs publik) — SATU database PostgreSQL bersama pusatperizinan.com, sinkron cache via webhook revalidate (fallback ISR 300s).",
+          "RBAC 6 akun default (CEO/ADMIN/MANAGER/EDITOR/SEO/KARYAWAN) — scrypt + salt per user, token HMAC-SHA256 cookie httpOnly 12 jam, re-check isActive ke DB tiap request, seed otomatis idempoten saat login pertama.",
+          "Master Operations 17 register dari workbook owner (model MoEntry): CRUD + search + filter + ekspor CSV + audit trail; CMS Layanan & Konten terpindah utuh; ping IndexNow + webhook saat layanan terbit."
         ]
       }
     ]
