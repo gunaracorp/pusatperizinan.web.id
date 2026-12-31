@@ -133,3 +133,22 @@ Work Log:
 
 Stage Summary:
 - v1.5.0 — modul ERP kedua menyala: payroll bulanan dengan disiplin arsip yang tidak bisa ditembus (DRAFT → APPROVED → PAID forward-only, slip terkunci setelah disetujui, arsip kekal), angka yang tidak bisa dipalsukan dari client (total dihitung server), biaya operasional yang berjejak bukti, dan arus kas keluar yang jujur — terpisah tegas dari metrik revenue klien. Audit atas permintaan owner: nol bug pada basis berjalan kedua repo; smoke 47 PASS baru menjadi pagar regresi modul ini. Prasyarat langkah 102 (Operasi & Dispatch) dan 105 (Company OS) kian matang: AuditLog + hasRole + kontrak 38 model.
+
+---
+Task ID: 122
+Agent: Z.ai Code (main agent — mode god tier max; mandat owner: "maksimalkan websiteku dengan menambahkan fitur-fitur dari AdminLTE v4 & Gentelella")
+Task: Adaptasi widget AdminLTE v4 & Gentelella ke Mission Control (dashboard pusatperizinan.web.id) — rilis v1.6.0 "Menara Kendali"; sekaligus menjawab pertanyaan owner soal dua repo (terhubung atau tidak, digabung atau dipisah, pakai domain web.id & .com).
+
+Work Log:
+- KEAMANAN DULU: build dasar (v1.5.0) dihentikan Next.js SecurityFatalError (16.4.1 rentan) → commit terpisah ff14e8a: Next 16.5.2 pinned + lockfile; build pulih.
+- src/lib/admin/tools.ts (baru, murni): ADMIN_ROLE_LIST, ADMIN_PASSWORD_MIN=10, canSeeFinance, tanggal WIB (dateKeyWib, normalizeYmd, parseDay, addDaysKey, daysBetween, expandRange), kalender (parseMonth, monthGrid Senin-dulu 6×7, MONTHS_ID), deriveOrderProgress (logika sama dgn portal klien v1.86.0), revenueSeries, sumBy, niceTicks/axisRp (sumbu grafik rapi), describeAudit/AUDIT_TONE, parseOwnAccount, parseNewAccount, ROLE_LABEL.
+- API baru: GET /api/admin/finance (kpis, series 30 hari, inProgress dgn steps dari server, decisions) · GET /api/admin/calendar (kisi, events konsultasi/cuti/kedaluwarsa/gajian, upcoming 14 hari, counts; HRIS hanya OWNER/ADMIN/MANAGER) · GET /api/admin/audit (saringan action/entity/actor/q/limit, diff terpotong 400, filters, me). API diubah: /api/admin/users +POST (OWNER, parseNewAccount, 409 duplikat, audit CREATE) & PATCH +role dgn anti-terkunci 400; /api/admin/auth +PATCH akun sendiri (password lama 403, min 10, beda dari lama, cookie diterbitkan ulang saat nama berubah, audit) & GET +email.
+- UI baru: widgets.tsx (SmallBox, Callout, Timeline, Stepper) · finance-panels.tsx · calendar.tsx · audit.tsx · profile-dialog.tsx · users.tsx · refunds.tsx · /admin/invoice/[orderNo] (server component, guard verifyToken, noindex, tombol cetak) · error.tsx, not-found.tsx, global-error.tsx · print CSS di globals.css. dashboard.tsx: TabId +calendar/audit/users/refunds, NAV 18 entri, FinancePanels di overview, ProfileDialog, footer v1.6.0. orders.tsx: tombol invoice per baris.
+- FIX site-sync.ts: MAIN_ORIGIN default www → non-www (301 mengubah POST webhook menjadi GET → 405).
+- QA: scripts/verify-admin-tools.ts 175 PASS/0 FAIL (npm run test:tools) · scripts/smoke-admin-tools.mjs 113 PASS/0 FAIL/0 SKIP (npm run test:admintools; bagian OWNER aktif bila SMOKE_OWNER_USERNAME/SMOKE_OWNER_PASSWORD ada di .env) · tsc 0 · eslint 0 · E2E browser desktop+mobile, console 0 error · invoice PDF 1 halaman.
+- FIX saat E2E browser: tombol outline (bg-background putih) di dashboard gelap → ikon tabel Pesanan nyaris tak terlihat; diberi bg-stone-900/60 pada orders.tsx, audit.tsx, users.tsx, refunds.tsx, profile-dialog.tsx. Kartu keuangan 6 kolom sempit → 3 kolom hingga 2xl + label boleh 2 baris di ponsel. Sumbu Y grafik membulatkan tik aneh (1,75 jt → "2 jt") → niceTicks (1/2/5×10ⁿ).
+- VERSIONING 7 titik v1.6.0: version.ts (APP_VERSION, RELEASE_NAME, RELEASE_DATE, entri RELEASES Task 122, stats adminTabs 18/adminRoles 7/apiRoutes 31 — dihitung ulang dari kode) · package.json + lockfile · ver.json (npm run ver:gen) · CHANGELOG [1.6.0] · WORKLOG (entri ini) · STATE.md seksi 2 · README.
+- Analisis arsitektur untuk owner: kedua repo SATU database PostgreSQL (contract.prisma hash-gate, webhook revalidate, /admin redirect) — diputuskan tetap dua repo + dua domain (.com publik, web.id dashboard).
+
+Stage Summary:
+- v1.6.0 — Mission Control naik kelas: kokpit keuangan dgn angka yang dihitung server, kalender operasional, jejak audit yang bisa dicari, pengelolaan akun staf, keputusan refund yang akhirnya punya layar, profil & password mandiri, dan invoice siap cetak — plus satu celah tampilan (ikon tabel Pesanan nyaris tak terlihat) dan koreksi webhook yang ikut tertutup.

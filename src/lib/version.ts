@@ -22,11 +22,11 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.6.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Company OS Fase 2 — ERP Payroll & Keuangan Internal";
+export const RELEASE_NAME = "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
-export const RELEASE_DATE = "2026-12-18";
+export const RELEASE_DATE = "2027-01-01";
 /** Channel rilis: stable | beta | alpha. */
 export const RELEASE_CHANNEL = "stable" as const;
 
@@ -51,6 +51,19 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.6.0",
+    date: "2027-01-01",
+    type: "minor",
+    name: "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
+    taskId: "122",
+    highlights: [
+      "Atas permintaan owner (\"maksimalkan websiteku dengan fitur-fitur AdminLTE v4 & Gentelella\"): widget klasik kedua template admin itu diadaptasi ke React + Tailwind TANPA Bootstrap/jQuery, dengan tema gelap Mission Control — Small Box, Callout, Timeline, Stepper, kartu keuangan, kalender, manajemen pengguna, invoice, halaman error.",
+      "Mission Control +4 tab (14 → 18): panel Keuangan & Operasional di overview (6 Small Box + grafik pendapatan 30 hari + 'Perlu Keputusan' + 'Pesanan Berjalan' dgn Stepper yang dihitung server, logika sama dgn portal klien v1.86.0) · tab Kalender (kisi bulanan, 14 hari ke depan, hitungan konsultasi/cuti/kedaluwarsa/gajian) · tab Jejak Audit (saringan lengkap, Linimasa/Tabel, diff, ekspor CSV) · tab Pengguna (OWNER mengelola akun staf); tab Refund kini punya layar — API-nya ada sejak Task 75/78 tetapi pengajuan nasabah belum pernah bisa diputus dari UI.",
+      "Profil Saya (ubah nama & ganti password sendiri, password lama wajib benar) + invoice siap cetak /admin/invoice/[orderNo] (kertas putih, stempel LUNAS/BELUM DIBAYAR jujur, catatan internal staf tersembunyi saat dicetak, PDF 1 halaman) + tombol invoice di setiap baris tabel Pesanan + halaman 404/500/global-error bergaya dashboard.",
+      "Keamanan: anti-terkunci (OWNER tak bisa menonaktifkan/menurunkan peran akun sendiri → 400), password minimal 10 karakter & harus berbeda, sandi tak pernah masuk AuditLog, data rekening/identitas refund tersamar sampai sengaja ditampilkan, data HRIS di Kalender hanya untuk OWNER/ADMIN/MANAGER. Next.js 16.4.1 → 16.5.2 (build lama dihentikan SecurityFatalError). FIX: webhook ke situs publik memakai https://pusatperizinan.com (bukan www — redirect 301 mengubah POST menjadi GET → 405); tombol aksi tabel Pesanan yang tampil kotak putih dgn ikon nyaris tak terlihat kini berlatar gelap. Kontrak skema TIDAK berubah (38 model, byte-identik dgn repo saudara)."
+    ],
+  },
   {
     version: "1.5.0",
     date: "2026-12-18",
@@ -149,10 +162,10 @@ export const CURRENT_RELEASE: ReleaseEntry = RELEASES[0];
 export const PLATFORM_STATS = {
   // Statistik aplikasi dashboard (situs publik punya statistik sendiri
   // di repo saudara — jangan tertukar; lihat TASK 76).
-  adminTabs: 14,
+  adminTabs: 18,
   moRegisters: 17,
-  adminRoles: 6,
-  apiRoutes: 27,
+  adminRoles: 7,
+  apiRoutes: 31,
   prismaModels: 38,
   // Statistik platform bersama yang dirujuk komponen warisan landing
   // (tidak dirender di dashboard, tetap dirawat agar build sehat dan

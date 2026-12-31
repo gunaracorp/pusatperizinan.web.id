@@ -1,6 +1,6 @@
 {
   "name": "pusatperizinan-web-id",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
@@ -29,6 +29,8 @@
     "test:followup": "tsx scripts/verify-followup.ts",
     "test:hris": "node scripts/smoke-hris.mjs",
     "test:payroll": "node scripts/smoke-payroll.mjs",
+    "test:tools": "tsx scripts/verify-admin-tools.ts",
+    "test:admintools": "node scripts/smoke-admin-tools.mjs",
     "seo:ping": "node scripts/seo/auto-ping.mjs --daily",
     "seo:gsc": "node scripts/seo/auto-ping.mjs --rotation-only",
     "seo:google": "node scripts/seo/google-indexing.mjs --jobs",

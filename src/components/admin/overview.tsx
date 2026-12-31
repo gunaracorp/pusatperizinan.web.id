@@ -6,6 +6,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { FinancePanels } from "@/components/admin/finance-panels";
 import { SkeletonRows, EmptyState, useAdminData, compactRp, formatRp, relativeTime, StatusBadge, SourceBadge, waLink } from "@/components/admin/shared";
 import {
   Users, Wallet, TrendingUp, Activity, MessageSquare, SearchCheck, FileSearch, Mail,
@@ -151,7 +152,7 @@ const ACT_META: Record<string, { icon: React.ElementType; cls: string }> = {
   road: { icon: Map, cls: "text-stone-300 bg-stone-500/10 border-stone-500/25" },
 };
 
-export function OverviewTab() {
+export function OverviewTab({ onNavigate }: { onNavigate?: (tab: string) => void }) {
   const { data, loading, error } = useAdminData<OverviewData>("/api/admin/overview", { intervalMs: 20_000 });
 
   if (loading && !data) return <SkeletonRows rows={8} />;
@@ -183,6 +184,9 @@ export function OverviewTab() {
         <KpiCard icon={Mail} label="Subscriber" value={kpis.subsTotal.toLocaleString("id-ID")}
           sub={`+${kpis.subs30} bulan ini`} up={kpis.subs30 > 0} spark={series.subs} sparkColor="#a3e635" />
       </section>
+
+      {/* ---------- Keuangan & operasional (Task 122) ---------- */}
+      <FinancePanels onNavigate={onNavigate} />
 
       {/* ---------- Grafik utama ---------- */}
       <section className="grid gap-4 lg:grid-cols-3">

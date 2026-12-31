@@ -14,7 +14,17 @@
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status Saat Ini (2026-12-18 — Task 101, Company OS Fase 2 · ERP Payroll & Keuangan Internal)
+## 2. Status Saat Ini (2027-01-01 — Task 122, v1.6.0 · Menara Kendali)
+
+- ✅ **v1.6.0 "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun" (Task 122)** — adaptasi widget AdminLTE v4 & Gentelella (tanpa Bootstrap/jQuery): panel **Keuangan & Operasional** di overview (6 Small Box, grafik 30 hari, Perlu Keputusan, Pesanan Berjalan dgn Stepper dari server) · tab **Kalender** · **Jejak Audit** · **Pengguna** · layar keputusan **Refund** (API-nya sudah ada sejak Task 75/78 tanpa UI) · **Profil Saya** (ubah nama/ganti password sendiri) · **invoice siap cetak** `/admin/invoice/[orderNo]` · halaman 404/500/global-error. Tab 14 → 18; API route file 27 → 31. Kontrak skema TIDAK berubah (38 model).
+- ✅ Keamanan: anti-terkunci OWNER (400), password sendiri wajib password lama benar (403) & min 10 karakter, sandi tak pernah masuk AuditLog, data rekening refund tersamar, HRIS di Kalender hanya OWNER/ADMIN/MANAGER, Next.js 16.4.1 → 16.5.2 (SecurityFatalError pada versi lama).
+- ✅ QA: unit `npm run test:tools` 175 PASS/0 FAIL · smoke E2E `npm run test:admintools` 113 PASS/0 FAIL/0 SKIP (termasuk bagian OWNER) · E2E browser desktop 1440 + ponsel 390, console 0 error, invoice PDF 1 halaman · tsc 0 · eslint 0 · regresi smoke HRIS/Payroll hijau.
+- ✅ Versioning 7 titik: version.ts · package.json + lockfile · ver.json (ver:gen) · CHANGELOG [1.6.0] · WORKLOG Task 122 · STATE · README.
+- ✅ Jawaban arsitektur owner: repo web.id dan pusatperizinan **saling terhubung** lewat SATU database PostgreSQL (contract.prisma identik + hash-gate CI), webhook revalidate dashboard → situs publik (`POST /api/internal/revalidate`), dan redirect `/admin` di situs publik. Rekomendasi: **tetap dua repo + dua domain** (.com = situs publik, web.id = dashboard) — alasan lengkap di README seksi arsitektur.
+- ⏳ Sisa FASE 13 di dashboard ini: langkah 102 (Operasi & Dispatch), 103 (Pengetahuan & SOP), 104 (CRM Akun Korporat), 105 (Company OS satu atap).
+- 📌 Token GitHub owner pernah ditempel di chat — WAJIB di-revoke/diganti setelah sesi ini.
+
+## 3. Status Arsip (2026-12-18 — Task 101, v1.5.0)
 
 - ✅ **v1.5.0 "Company OS Fase 2 — ERP Payroll & Keuangan Internal" (Task 101)** — ROADMAP-99 langkah 101 HIDUP: kontrak +3 model Payroll (PayrollPeriod @@unique year+month · Payslip @@unique period+employee + slipNo unique · InternalExpense) 35→38 model byte-identik dengan repo saudara (hash-gate pola Task 77); tab **ERP · Payroll** (OWNER/ADMIN/MANAGER) hidup: periode penggajian bulanan, generate slip idempoten dari karyawan AKTIF (gaji pokok snapshot dari HRIS salaryBase, no slip PS-<tahun>-<bulan>-NNN berurut), edit bonus/komisi/potongan per slip (hanya DRAFT), biaya operasional 8 kategori + tautan bukti, arus kas keluar 12 bulan (gaji PAID + biaya internal), ekspor CSV slip; **siklus forward-only DRAFT → APPROVED → PAID terkunci setelah dibayar**; **total slip dihitung SERVER (pokok+bonus+komisi−potongan)**; TERPISAH TEGAS dari metrik revenue klien (langkah 67).
 - ✅ QA: smoke E2E baru `scripts/smoke-payroll.mjs` 47 PASS/0 FAIL (RBAC 401, duplikat 409, bulan invalid 400, generate idempoten, total server, nilai negatif aman, kunci pasca-APPROVED, PAID forward-only, biaya validasi/edit/hapus, arus kas, audit berjejak, cascade cleanup) · E2E browser: tab Payroll render + dialog buat periode + detail + hapus DRAFT + console bersih · tsc 0 · eslint 0 · contract emit/init/sign/verify PASS (38 tabel) · regresi smoke HRIS 28 PASS tetap hijau.
@@ -23,7 +33,7 @@
 - ⏳ Sisa FASE 13 di dashboard ini: langkah 102 (Operasi & Dispatch), 103 (Pengetahuan & SOP), 104 (CRM Akun Korporat), 105 (Company OS satu atap RBAC + audit trail — AuditLog & hasRole sudah jadi fondasinya).
 - 📌 Token GitHub owner WAJIB di-revoke setelah sesi.
 
-## 3. Status Arsip (2026-12-18 — Task 100, v1.4.0)
+## 4. Status Arsip (2026-12-18 — Task 100, v1.4.0)
 
 - ✅ **v1.4.0 "Company OS Fase 1 — ERP HRIS & Organisasi" (Task 100)** — ROADMAP-99 langkah 100 MULAI: kontrak +4 model ERP HRIS (Employee, AttendanceRecord, LeaveRequest, EmployeeDocument) 30→35 model byte-identik dengan repo saudara (hash-gate pola Task 77); tab **ERP · HRIS** (OWNER/ADMIN/MANAGER) hidup: master karyawan (no induk otomatis PPZ-<tahun>-NNN, status kerja UU 13/2003, kontrak + peringatan ≤30 hari, salaryBase prasyarat Payroll langkah 101), absensi idempoten (@@unique employee+date), cuti dgn keputusan (APPROVED mengisi absensi otomatis kind=CUTI), arsip dokumen ber-tautan + kedaluwarsa; API /api/admin/hris + /api/admin/hris/aktivitas ber-RBAC hasRole + AuditLog di tiap tulis; **UU PDP: NIK/NPWP selalu tersamar (4 karakter + ****) — utuh tak pernah keluar dari server**.
 - ✅ QA: smoke E2E `scripts/smoke-hris.mjs` 28 PASS/0 FAIL (RBAC 401, PDP masking, duplikat 409, idempoten, auto-attendance cuti, cascade cleanup) · E2E browser: tab render + dialog tambah karyawan + tabel NIK tersamar + console bersih · tsc 0 · eslint 0 · contract emit/init/sign/verify PASS (35 tabel).
@@ -32,7 +42,7 @@
 - ⏳ Sisa FASE 13 di dashboard ini: langkah 101 (Payroll & Keuangan Internal — kolom salaryBase sudah tersedia), 102 (Operasi & Dispatch), 103 (Pengetahuan & SOP), 104 (CRM Akun Korporat), 105 (Company OS satu atap RBAC + audit trail — AuditLog & hasRole sudah jadi fondasinya).
 - 📌 Token GitHub owner WAJIB di-revoke setelah sesi.
 
-## 3. Status Arsip (2026-12-14 — Task 79, v1.3.1)
+## 5. Status Arsip (2026-12-14 — Task 79, v1.3.1)
 - ✅ **BUG bash nyata diperbaiki**: `scripts/ensure-pg.sh` patah sintaks sejak Task 78 (escape `\'` di printf single-quote → unexpected EOF → guard predev/bootstrap MATI sebelum satu baris dieksekusi) — ditulis ulang via heredoc; `bash -n` lolos, skrip dijalankan penuh di sandbox (initdb + start + `.env` dipulihkan + contract emit OK 30 model). Audit seluruh 15 skrip shell ter-track kedua repo: hanya 1 yang rusak, kini nol.
 - ✅ **Rekonsiliasi pasca-recycle sandbox**: lokal ff-merge ulang ke origin/main (78a4fd6) — seluruh kerja Task 77/78 aman di GitHub; 93/67 file "modified" = noise flip mode-file (0 baris konten) di-discard + `core.fileMode=false`.
 - ✅ **Review kode berisiko tinggi Task 77/78 tanpa temuan baru**: webhook revalidate (whitelist + batas 1–50 = kontrak sender batch 50), site-sync (batching + warn), admin-auth (timing-safe, seed idempoten) · CI kedua repo hijau · mirror versi konsisten.

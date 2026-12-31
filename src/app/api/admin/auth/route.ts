@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import {
   ADMIN_COOKIE, createToken, verifyToken,
-  ensureAdminUsersSeeded, verifyPassword, type AdminSession,
+  ensureAdminUsersSeeded, hashPassword, verifyPassword, type AdminSession,
 } from "@/lib/admin-auth";
+import { parseOwnAccount } from "@/lib/admin/tools";
+import { writeAudit } from "@/lib/content-cms";
 import { loginThrottleCheck, loginThrottleFail, loginThrottleSuccess } from "@/lib/login-throttle";
 
 // ============================================================
@@ -91,7 +93,8 @@ export async function GET() {
   const session = await verifyToken(store.get(ADMIN_COOKIE)?.value);
   return NextResponse.json({
     success: true,
-    data: { authed: Boolean(session), name: session?.name, role: session?.role },
+    // Task 122: + email — untuk dialog "Profil Saya" (tanpa kueri tambahan).
+    data: { authed: Boolean(session), name: session?.name, role: session?.role, email: session?.email },
   });
 }
 
@@ -99,4 +102,65 @@ export async function DELETE() {
   const res = NextResponse.json({ success: true, data: { authed: false } });
   res.cookies.set(ADMIN_COOKIE, "", { ...COOKIE_OPTS, maxAge: 0 });
   return res;
+}
+
+// ============================================================
+// PATCH /api/admin/auth — ubah akun SENDIRI (Task 122, v1.6.0):
+// { name? , currentPassword? , newPassword? }
+//  • nama          : 2–80 karakter; cookie sesi diterbitkan ulang agar
+//                    nama baru langsung tampil di bilah dashboard.
+//  • newPassword   : minimal 10 karakter (kebijakan akun admin), wajib
+//                    disertai currentPassword yang benar (scrypt).
+// Setiap perubahan berjejak di AuditLog (tanpa PII di ringkasan).
+// ============================================================
+export async function PATCH(req: NextRequest) {
+  const store = await cookies();
+  const me = await verifyToken(store.get(ADMIN_COOKIE)?.value);
+  if (!me) return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+
+  try {
+    const parsed = parseOwnAccount(await req.json().catch(() => null));
+    if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
+    const value = parsed.value;
+
+    const user = await db.adminUser.findUnique({ where: { id: me.id } });
+    if (!user || user.isActive === false) {
+      return NextResponse.json({ success: false, error: "Akun tidak aktif." }, { status: 403 });
+    }
+
+    const data: Record<string, unknown> = {};
+    if (value.name !== undefined && value.name !== String(user.name)) data.name = value.name;
+    if (value.newPassword !== undefined && value.currentPassword !== undefined) {
+      if (!verifyPassword(value.currentPassword, String(user.passwordHash))) {
+        return NextResponse.json({ success: false, error: "Password saat ini salah." }, { status: 403 });
+      }
+      data.passwordHash = hashPassword(value.newPassword);
+    }
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ success: true, data: { name: String(user.name) }, unchanged: true });
+    }
+
+    await db.adminUser.update({ where: { id: me.id }, data: data as never });
+    await writeAudit({
+      actor: me.email,
+      action: "UPDATE",
+      entity: "AdminUser",
+      entityId: me.id,
+      summary: data.passwordHash ? "Mengganti password akun sendiri" : "Memperbarui nama akun sendiri",
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      userAgent: req.headers.get("user-agent")?.slice(0, 200) ?? null,
+    });
+
+    const name = String(data.name ?? user.name);
+    const res = NextResponse.json({ success: true, data: { name } });
+    if (data.name !== undefined) {
+      // Nama tersimpan di dalam token — terbitkan ulang agar sesi & UI konsisten.
+      const { token, maxAge } = createToken({ ...me, name });
+      res.cookies.set(ADMIN_COOKIE, token, { ...COOKIE_OPTS, maxAge });
+    }
+    return res;
+  } catch {
+    return NextResponse.json({ success: false, error: "Request tidak valid" }, { status: 400 });
+  }
 }
