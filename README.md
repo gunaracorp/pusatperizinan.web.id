@@ -53,7 +53,7 @@
 | ⚡ | [Quick Start — 5 Menit](#-quick-start--5-menit) | Clone → install → jalan → login |
 | 01 | [Ringkasan Proyek](#01-ringkasan-proyek) | Gambaran, identitas teknis, statistik |
 | 02 | [Arsitektur: Dua Aplikasi, Satu Database](#02-arsitektur-dua-aplikasi-satu-database) | "Pisah tapi nyambung" + diagram mermaid |
-| 03 | [Peta Fitur Mission Control](#03-peta-fitur-mission-control) | 14 tab × peran + matriks RBAC |
+| 03 | [Peta Fitur Mission Control](#03-peta-fitur-mission-control) | 18 tab × peran + matriks RBAC |
 | 04 | [Master Operations — 17 Register](#04-master-operations--17-register) | Model MoEntry, CRUD, CSV, audit |
 | 05 | [Keamanan, RBAC, dan Token Sesi](#05-keamanan-rbac-dan-token-sesi) | scrypt, HMAC, throttle, scheduler |
 | 06 | [Peta API — 24 Route](#06-peta-api--24-route) | Semua endpoint + guard per role |
@@ -130,7 +130,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 
 ### Gambaran kemampuan
 
-- **Mission Control 14 tab** — overview KPI, **ERP · HRIS (master karyawan, absensi & cuti, arsip dokumen — UU 13/2003 & UU PDP, NIK/NPWP tersamar server-side)**, **ERP · Payroll (v1.5.0 — periode gaji bulanan + slip, komisi & bonus, biaya operasional, arus kas — terpisah dari metrik revenue klien)**, Konten & SEO (blog), Layanan (CMS), Master Operations (17 register), Pesanan (+refund & tanda tangan), Leads (+follow-up 24/48/72 jam), Pipeline, Konsultasi, Chat, AI Checker, Database koleksi, Notifikasi (Telegram/WA) — navigasi difilter per role.
+- **Mission Control 18 tab** — overview KPI **+ panel Keuangan & Operasional** (v1.6.0: 6 kartu pendapatan, grafik 30 hari, pesanan berjalan), **Kalender** (v1.6.0: konsultasi, cuti, kedaluwarsa kontrak, gajian), **Jejak Audit** (v1.6.0: cari & ekspor seluruh jejak audit), **Pengguna** (v1.6.0: kelola akun staf), **Profil Saya + invoice siap cetak** (v1.6.0), **ERP · HRIS (master karyawan, absensi & cuti, arsip dokumen — UU 13/2003 & UU PDP, NIK/NPWP tersamar server-side)**, **ERP · Payroll (v1.5.0 — periode gaji bulanan + slip, komisi & bonus, biaya operasional, arus kas — terpisah dari metrik revenue klien)**, Konten & SEO (blog), Layanan (CMS), Master Operations (17 register), Pesanan (+refund & tanda tangan), Leads (+follow-up 24/48/72 jam), Pipeline, Konsultasi, Chat, AI Checker, Database koleksi, Notifikasi (Telegram/WA) — navigasi difilter per role.
 - **RBAC 6 akun default × 7 role** (`OWNER/ADMIN/MANAGER/EDITOR/SEO/CATALOG/KARYAWAN`) — login username/email + password, password di-hash scrypt + salt per user, sesi token HMAC-SHA256 di cookie httpOnly 12 jam, dan **re-check `isActive` ke database pada setiap request** — akun yang dinonaktifkan langsung gugur tanpa menunggu sesi berakhir.
 - **Master Operations 17 register** dari workbook owner (klien, prospek, proyek, tugas, invoice, keuangan, refund, harga, mitra, risiko, SOP, keluhan CAPA, follow-up, dokumen, legalitas, akun, perubahan) — model `MoEntry` dengan kolom JSON terstruktur per register, CRUD + pencarian + filter status + ekspor CSV + **audit trail otomatis** tiap aksi.
 - **CMS Layanan & Konten** pindah utuh dari situs publik: terbitkan/ubah/hapus layanan katalog dan post blog → webhook revalidate + ping IndexNow otomatis ke situs publik.
@@ -152,7 +152,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 | Scheduler | **TIDAK AKTIF di app ini** — sweep follow-up/recovery = monopoli situs publik (§05) |
 | Deploy | Hostinger Node.js (`.next/standalone/server.js`) + Caddy reverse proxy |
 | CI | GitHub Actions — PostgreSQL 16 service, build + smoke + verifikasi kontrak |
-| Versi | **1.5.0** "Company OS Fase 2 — ERP Payroll & Keuangan Internal" — 2026-12-18 (WIB) |
+| Versi | **1.6.0** "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun" — 2027-01-01 (WIB) |
 
 ---
 
@@ -161,7 +161,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 ```mermaid
 flowchart LR
     subgraph DASH["pusatperizinan.web.id — repo ini"]
-        MC["🔐 Mission Control<br/>14 tab · RBAC 6 akun<br/>Next.js 16 standalone"]
+        MC["🔐 Mission Control<br/>18 tab · RBAC 6 akun<br/>Next.js 16 standalone"]
         API["24 API Route<br/>/api/admin/*<br/>guard per role"]
         SYNC["site-sync.ts<br/>pingMainRevalidate()"]
     end
@@ -211,6 +211,24 @@ flowchart LR
 
 </div>
 
+### Kenapa tetap dua repo & dua domain (keputusan Task 122, v1.6.0)
+
+Owner bertanya: kedua repo ini benar-benar terhubung? Sebaiknya digabung atau dipisah? Dan bagaimana memakai domain `.com` dan `web.id`?
+
+**Jawaban singkat:** ya, keduanya terhubung — lewat satu database, hash-gate kontrak di CI, webhook revalidate, dan redirect `/admin` (tiga lapis di atas). Untuk "super web app" jangka panjang, rekomendasinya **tetap dua repo + dua domain**:
+
+| | Pisah (dua repo, dua domain) — **dipilih** | Digabung (satu repo, satu domain) |
+|---|---|---|
+| Kecepatan situs publik | ✅ CSS/JS dashboard tidak pernah dimuat pengunjung `.com` (halaman awal tetap ringan, baik untuk SEO & Core Web Vitals) | ⚠️ paket kode membengkak; perlu disiplin ekstra agar kode admin tidak bocor ke halaman publik |
+| Rilis | ✅ dashboard bisa dirilis tanpa menyentuh situs publik, dan sebaliknya | ⚠️ satu rilis = dua aplikasi ikut berubah |
+| Keamanan | ✅ cookie & layar admin terpisah asal (origin) dari situs publik; `.web.id` bisa dikunci lebih ketat | ⚠️ admin dan publik berbagi satu asal |
+| Biaya perawatan | ⚠️ dua repo harus dijaga tetap sinkron (kontrak database, variabel lingkungan) — **disedingkan oleh hash-gate CI** yang gagal bila `contract.prisma` berbeda | ✅ satu tempat, tanpa risiko drift |
+| Kolaborasi tim | ⚠️ agen/tim harus tahu repo mana yang disentuh (aturan: konten publik → `.com`; operasional/admin → `web.id`) | ✅ cukup satu repo |
+
+**Pembagian domain:** `pusatperizinan.com` = etalase publik (ditemukan Google, dibaca nasabah) · `pusatperizinan.web.id` = ruang kerja staf (Mission Control; `noindex`). Jika suatu hari ingin satu alamat saja, `web.id` cukup diarahkan (redirect) ke `.com` tanpa mengubah kode dashboard.
+
+Aturan praktis agar tetap sinkron: (1) nilai `DATABASE_URL`, `ADMIN_SECRET`, `REVALIDATE_SECRET`, dan `PUSATPERIZINAN_ORIGIN` sama di kedua aplikasi; (2) ubah `contract.prisma` hanya lewat prosedur hash-gate; (3) jangan menyalin kode dari satu repo ke repo lain — panggil lewat API/database.
+
 ## 03. Peta Fitur Mission Control
 
 Semua tab ada di satu halaman `/admin` (single-page dashboard, komponen `src/components/admin/dashboard.tsx`), navigasi difilter per role.
@@ -222,7 +240,7 @@ Semua tab ada di satu halaman `/admin` (single-page dashboard, komponen `src/com
 | 3 | **Layanan (CMS)** | kelola layanan katalog database: publish/unpublish, harga & promo, FAQ, SEO meta, riwayat revisi + audit | EDITOR |
 | 4 | **Master Operations** | 17 register operasional — CRUD, cari, filter status, ekspor CSV, audit trail | MANAGER (tulis) |
 | 5 | **Pesanan** | daftar order + status pembayaran + antrean pemulihan checkout (read-only) | MANAGER |
-| 6 | **Refund** | tiket refund + keputusan | ADMIN |
+| 6 | **Refund** | tiket refund: saringan status, detail dgn data rekening tersamar, keputusan bertahap + riwayat (layar baru v1.6.0) | ADMIN |
 | 7 | **Tanda Tangan** | permintaan signature request + status | MANAGER |
 | 8 | **Leads + Follow-up** | antrean follow-up 24/48/72 jam (read-only — pengiriman oleh situs publik) | MANAGER |
 | 9 | **Pipeline** | proyek per tahap proses | MANAGER |
@@ -231,9 +249,12 @@ Semua tab ada di satu halaman `/admin` (single-page dashboard, komponen `src/com
 | 12 | **AI Checker** | hasil license-checker & document-checker | MANAGER |
 | 13 | **Database Koleksi** | cek lisensi, subscriber, testimoni, dsb. (read collection) | MANAGER |
 | 14 | **Notifikasi** | pengaturan Telegram/WA + log notifikasi | ADMIN |
-| 15 | **Manajemen Tim** (via `PATCH /api/admin/users`) | aktif/nonaktifkan akun, ganti password — hanya OWNER | OWNER |
+| 15 | **Pengguna** (v1.6.0) | tambah akun staf, ubah peran, aktif/nonaktifkan, reset password — hanya OWNER (ADMIN: baca) | OWNER |
 | 16 | **ERP · HRIS** (v1.4.0, langkah 100) | master karyawan (no induk otomatis, status kerja UU 13/2003, kontrak + peringatan ≤30 hari, salaryBase), absensi idempoten, cuti dgn keputusan + absensi otomatis, arsip dokumen kepegawaian; NIK/NPWP tersamar server-side (UU PDP) | MANAGER |
 | 17 | **ERP · Payroll** (v1.5.0, langkah 101) | periode gaji bulanan (DRAFT → APPROVED → PAID forward-only), generate slip idempoten dari karyawan AKTIF (snapshot salaryBase, no slip PS-YYYY-MM-NNN), edit bonus/komisi/potongan (DRAFT saja), biaya operasional 8 kategori + bukti, arus kas keluar 12 bulan, CSV slip — terpisah tegas dari metrik revenue klien | MANAGER |
+| 18 | **Kalender** (v1.6.0) | kisi bulanan mulai Senin, agenda per tanggal, 14 hari ke depan; hitungan konsultasi · cuti · kedaluwarsa kontrak/dokumen · periode gajian (data HRIS hanya untuk MANAGER ke atas) | KARYAWAN |
+| 19 | **Jejak Audit** (v1.6.0) | cari seluruh AuditLog (aksi, entitas, pelaku, kata kunci), Linimasa/Tabel, diff perubahan, ekspor CSV | MANAGER |
+| 20 | **Profil Saya & Invoice** (v1.6.0) | ubah nama & ganti password sendiri (Profil Saya) · invoice siap cetak/PDF `/admin/invoice/[orderNo]` dari tombol di tabel Pesanan | semua role (invoice: sesi admin) |
 
 > Guard tulis dieksekusi **server-side** di setiap route (bukan hanya menyembunyikan tombol di UI) — karyawan yang memanggil API tulis langsung mendapat `403`.
 
@@ -303,7 +324,7 @@ sequenceDiagram
 | Re-check live | `verifyToken` membaca `AdminUser.isActive` **setiap request** — akun dinonaktifkan langsung gugur |
 | Perbandingan | `crypto.timingSafeEqual` untuk HMAC & password (tahan-timing) |
 | Throttle login | `login-throttle.ts` (v1.1.0) — sliding window per IP+username, 5 gagal/10 menit → kunci 10 menit, HTTP 429 + `Retry-After`, GC bucket anti-bocor memori |
-| Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; penulisan **ERP HRIS** (v1.4.0): `OWNER/ADMIN/MANAGER`; penulisan **ERP Payroll** (v1.5.0): `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER` |
+| Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; penulisan **ERP HRIS** (v1.4.0): `OWNER/ADMIN/MANAGER`; penulisan **ERP Payroll** (v1.5.0): `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER`; **Keuangan / Kalender-HRIS / Jejak Audit** (v1.6.0): `OWNER/ADMIN/MANAGER`; anti-terkunci: OWNER tak bisa menonaktifkan/menurunkan akun sendiri |
 | Seed otomatis | `ensureAdminUsersSeeded()` idempoten — mengisi 6 akun default bila tabel kosong (dipanggil saat login pertama; bootstrap tanpa terminal) |
 | Login | **WAJIB username akun RBAC** sejak v1.3.0 (Task 78) — jalur legacy `{password}` saja (env `ADMIN_PASSWORD` → role ADMIN) **DIHAPUS total** dari server + UI; cookie sesi format lama otomatis gugur |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
@@ -331,15 +352,18 @@ Kedua aplikasi membaca satu database. Jika dashboard ikut menyapu tabel `FollowU
 
 ---
 
-## 06. Peta API — 24 Route
+## 06. Peta API — 31 Route
 
 Semua di `src/app/api/**` (route handler). Guard auth = `verifyToken` cookie + filter role; **kecuali** `/api/version` (publik, force-static) dan `/api/admin/auth` (endpoint login itu sendiri).
 
 | Endpoint | Metode | Guard | Fungsi |
 |---|---|---|---|
 | `/api/version` | GET | publik | metadata versi + riwayat rilis (mirror `version.ts`, force-static, cache 300s) |
-| `/api/admin/auth` | POST / GET / DELETE | publik + throttle | login (seed otomatis) · info sesi · logout |
-| `/api/admin/users` | GET / PATCH | OWNER (GET: OWNER+ADMIN) | daftar akun · aktif/nonaktif + ganti password |
+| `/api/admin/auth` | POST / GET / PATCH / DELETE | publik + throttle | login (seed otomatis) · info sesi · ubah nama/password akun sendiri (PATCH, v1.6.0) · logout |
+| `/api/admin/users` | GET / POST / PATCH | OWNER (GET: OWNER+ADMIN) | daftar akun · tambah akun (POST) · ubah peran · aktif/nonaktif + ganti password |
+| `/api/admin/finance` | GET | OWNER/ADMIN/MANAGER | panel keuangan: kpis, deret 30 hari, pesanan berjalan, antrean keputusan (v1.6.0) |
+| `/api/admin/calendar` | GET | sesi (data HRIS: OWNER/ADMIN/MANAGER) | kisi bulanan + agenda konsultasi/cuti/kedaluwarsa/gajian (v1.6.0) |
+| `/api/admin/audit` | GET | OWNER/ADMIN/MANAGER | jejak audit: saringan, diff, filter, ekspor didukung client (v1.6.0) |
 | `/api/admin/mo` | GET / POST / PATCH / DELETE | OWNER/ADMIN/MANAGER (tulis) | CRUD Master Operations 17 register + audit |
 | `/api/admin/services` · `/[id]` | GET / POST / PATCH / DELETE | OWNER/ADMIN/MANAGER | CMS layanan + snapshot revisi + webhook + IndexNow |
 | `/api/admin/service-categories` | GET / POST / PATCH | OWNER/ADMIN/MANAGER | kategori layanan CMS |
@@ -508,7 +532,7 @@ Buka `http://localhost:3000` → otomatis `redirect("/admin")`. Halaman login Mi
      -d '{"register":"tugas","title":"tes"}'      # → 403 (guard role)
    ```
 4. **Uji throttle login** (fitur v1.1.0): 5 kali password salah → percobaan ke-6 mendapat `429` + `Retry-After`.
-5. **Ganti semua password default** via `PATCH /api/admin/users` (login OWNER).
+5. **Ganti semua password default** via `PATCH /api/admin/users` (login OWNER), atau ganti password Anda sendiri lewat **Profil Saya** (v1.6.0).
 
 ### Langkah 6 — Verifikasi versi & kontrak
 

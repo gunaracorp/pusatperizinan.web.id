@@ -7,20 +7,20 @@
     "url": "https://pusatperizinan.web.id"
   },
   "version": {
-    "current": "1.5.0",
-    "label": "v1.5.0 — Company OS Fase 2 — ERP Payroll & Keuangan Internal",
-    "releaseName": "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
-    "releasedAt": "2026-12-18",
+    "current": "1.6.0",
+    "label": "v1.6.0 — Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
+    "releaseName": "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
+    "releasedAt": "2027-01-01",
     "channel": "stable",
     "timezone": "Asia/Jakarta (WIB)",
     "semverValid": true,
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "stats": {
-    "adminTabs": 14,
+    "adminTabs": 18,
     "moRegisters": 17,
-    "adminRoles": 6,
-    "apiRoutes": 27,
+    "adminRoles": 7,
+    "apiRoutes": 31,
     "prismaModels": 38,
     "indexedUrls": 11898,
     "sitemapSections": 16,
@@ -38,21 +38,34 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "releases": {
-    "total": 7,
+    "total": 8,
     "current": {
-      "version": "1.5.0",
-      "date": "2026-12-18",
+      "version": "1.6.0",
+      "date": "2027-01-01",
       "type": "minor",
-      "name": "Company OS Fase 2 — ERP Payroll & Keuangan Internal",
-      "taskId": "101",
+      "name": "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
+      "taskId": "122",
       "highlights": [
-        "ROADMAP-99 langkah 101 (FASE 13) HIDUP di dashboard: tab 'ERP · Payroll' (role OWNER/ADMIN/MANAGER) — penggajian bulanan + slip gaji per karyawan, komisi afiliasi (langkah 77) & bonus tim, biaya operasional internal, laporan arus kas keluar bulanan — TERPISAH TEGAS dari metrik revenue klien (langkah 67) agar margin operasional terlihat jujur.",
-        "API /api/admin/payroll (GET ringkasan+periode+biaya+arus kas & detail ?periode=, POST jenis periode/slip-generate/biaya, PATCH jenis periode APPROVE/PAID + slip + biaya, DELETE periode DRAFT/biaya) — RBAC hasRole server-side (pola Task 78) + AuditLog tiap tulis; total slip dihitung SERVER (pokok + bonus + komisi − potongan, tak pernah dari client); siklus periode FORWARD-ONLY DRAFT → APPROVED → PAID dan terkunci setelah dibayar (edit slip 409, delete arsip 409).",
-        "Fitur panel: 5 kartu (karyawan aktif, periode berjalan, gaji dibayar bulan ini, biaya ops bulan ini, arus keluar tahun ini) · tabel 24 periode terakhir · detail slip dgn edit bonus/komisi/potongan (hanya DRAFT) · generate slip idempoten dari karyawan AKTIF (gaji pokok di-snapshot dari HRIS field salaryBase; no slip PS-<tahun>-<bulan>-NNN berurut; catatan otomatis bila gaji belum di-set) · catat/edit/hapus biaya 8 kategori dgn tautan bukti · arus kas 12 bulan (gaji PAID + biaya internal) · ekspor CSV slip.",
-        "Kontrak skema: contract.prisma +3 model Payroll (PayrollPeriod @@unique year+month, Payslip @@unique period+employee + slipNo unique, InternalExpense) 35 → 38 model — byte-identik dgn repo saudara (hash-gate pola Task 77); facade db.ts +3 delegasi + 2 field tanggal; QA: smoke E2E baru scripts/smoke-payroll.mjs 47 PASS/0 FAIL (RBAC 401, duplikat periode 409, generate idempoten, snapshot gaji, total server, kunci pasca-APPROVED, PAID forward-only, biaya validasi, arus kas, audit, cascade cleanup) + tsc 0 + eslint 0 + E2E browser: login → tab Payroll → dialog buat periode → tabel DRAFT → detail → hapus DRAFT → console bersih."
+        "Atas permintaan owner (\"maksimalkan websiteku dengan fitur-fitur AdminLTE v4 & Gentelella\"): widget klasik kedua template admin itu diadaptasi ke React + Tailwind TANPA Bootstrap/jQuery, dengan tema gelap Mission Control — Small Box, Callout, Timeline, Stepper, kartu keuangan, kalender, manajemen pengguna, invoice, halaman error.",
+        "Mission Control +4 tab (14 → 18): panel Keuangan & Operasional di overview (6 Small Box + grafik pendapatan 30 hari + 'Perlu Keputusan' + 'Pesanan Berjalan' dgn Stepper yang dihitung server, logika sama dgn portal klien v1.86.0) · tab Kalender (kisi bulanan, 14 hari ke depan, hitungan konsultasi/cuti/kedaluwarsa/gajian) · tab Jejak Audit (saringan lengkap, Linimasa/Tabel, diff, ekspor CSV) · tab Pengguna (OWNER mengelola akun staf); tab Refund kini punya layar — API-nya ada sejak Task 75/78 tetapi pengajuan nasabah belum pernah bisa diputus dari UI.",
+        "Profil Saya (ubah nama & ganti password sendiri, password lama wajib benar) + invoice siap cetak /admin/invoice/[orderNo] (kertas putih, stempel LUNAS/BELUM DIBAYAR jujur, catatan internal staf tersembunyi saat dicetak, PDF 1 halaman) + tombol invoice di setiap baris tabel Pesanan + halaman 404/500/global-error bergaya dashboard.",
+        "Keamanan: anti-terkunci (OWNER tak bisa menonaktifkan/menurunkan peran akun sendiri → 400), password minimal 10 karakter & harus berbeda, sandi tak pernah masuk AuditLog, data rekening/identitas refund tersamar sampai sengaja ditampilkan, data HRIS di Kalender hanya untuk OWNER/ADMIN/MANAGER. Next.js 16.4.1 → 16.5.2 (build lama dihentikan SecurityFatalError). FIX: webhook ke situs publik memakai https://pusatperizinan.com (bukan www — redirect 301 mengubah POST menjadi GET → 405); tombol aksi tabel Pesanan yang tampil kotak putih dgn ikon nyaris tak terlihat kini berlatar gelap. Kontrak skema TIDAK berubah (38 model, byte-identik dgn repo saudara)."
       ]
     },
     "history": [
+      {
+        "version": "1.6.0",
+        "date": "2027-01-01",
+        "type": "minor",
+        "name": "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
+        "taskId": "122",
+        "highlights": [
+          "Atas permintaan owner (\"maksimalkan websiteku dengan fitur-fitur AdminLTE v4 & Gentelella\"): widget klasik kedua template admin itu diadaptasi ke React + Tailwind TANPA Bootstrap/jQuery, dengan tema gelap Mission Control — Small Box, Callout, Timeline, Stepper, kartu keuangan, kalender, manajemen pengguna, invoice, halaman error.",
+          "Mission Control +4 tab (14 → 18): panel Keuangan & Operasional di overview (6 Small Box + grafik pendapatan 30 hari + 'Perlu Keputusan' + 'Pesanan Berjalan' dgn Stepper yang dihitung server, logika sama dgn portal klien v1.86.0) · tab Kalender (kisi bulanan, 14 hari ke depan, hitungan konsultasi/cuti/kedaluwarsa/gajian) · tab Jejak Audit (saringan lengkap, Linimasa/Tabel, diff, ekspor CSV) · tab Pengguna (OWNER mengelola akun staf); tab Refund kini punya layar — API-nya ada sejak Task 75/78 tetapi pengajuan nasabah belum pernah bisa diputus dari UI.",
+          "Profil Saya (ubah nama & ganti password sendiri, password lama wajib benar) + invoice siap cetak /admin/invoice/[orderNo] (kertas putih, stempel LUNAS/BELUM DIBAYAR jujur, catatan internal staf tersembunyi saat dicetak, PDF 1 halaman) + tombol invoice di setiap baris tabel Pesanan + halaman 404/500/global-error bergaya dashboard.",
+          "Keamanan: anti-terkunci (OWNER tak bisa menonaktifkan/menurunkan peran akun sendiri → 400), password minimal 10 karakter & harus berbeda, sandi tak pernah masuk AuditLog, data rekening/identitas refund tersamar sampai sengaja ditampilkan, data HRIS di Kalender hanya untuk OWNER/ADMIN/MANAGER. Next.js 16.4.1 → 16.5.2 (build lama dihentikan SecurityFatalError). FIX: webhook ke situs publik memakai https://pusatperizinan.com (bukan www — redirect 301 mengubah POST menjadi GET → 405); tombol aksi tabel Pesanan yang tampil kotak putih dgn ikon nyaris tak terlihat kini berlatar gelap. Kontrak skema TIDAK berubah (38 model, byte-identik dgn repo saudara)."
+        ]
+      },
       {
         "version": "1.5.0",
         "date": "2026-12-18",

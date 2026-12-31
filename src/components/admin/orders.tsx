@@ -19,7 +19,7 @@ import {
   EmptyState, SkeletonRows, useAdminData, apiPatch, formatRp, relativeTime, waLink, triggerRefresh,
 } from "@/components/admin/shared";
 import {
-  ChevronLeft, ChevronRight, Copy, FileSignature, History, Phone, Search, ShoppingCart, Wallet,
+  ChevronLeft, ChevronRight, Copy, FileSignature, History, Phone, Search, ShoppingCart, Wallet, ReceiptText,
 } from "lucide-react";
 
 // ---------- Panel Pemulihan Checkout (langkah 12 ROADMAP-99) ----------
@@ -126,7 +126,7 @@ function RecoveryPanel() {
                     rel="noreferrer"
                     aria-label={`Buka halaman bayar ${c.orderNo}`}
                   >
-                    <Button size="sm" variant="outline" className="h-7 border-stone-700 px-2 text-[11px] text-stone-300 hover:bg-stone-800">
+                    <Button size="sm" variant="outline" className="bg-stone-900/60 h-7 border-stone-700 px-2 text-[11px] text-stone-300 hover:bg-stone-800">
                       Bayar
                     </Button>
                   </a>
@@ -136,7 +136,7 @@ function RecoveryPanel() {
                     rel="noreferrer"
                     aria-label={`Chat ${c.customerName} — step ${c.nextStep}`}
                   >
-                    <Button size="sm" variant="outline" className="h-7 border-emerald-700 px-2 text-[11px] text-emerald-300 hover:bg-emerald-900/40">
+                    <Button size="sm" variant="outline" className="bg-stone-900/60 h-7 border-emerald-700 px-2 text-[11px] text-emerald-300 hover:bg-emerald-900/40">
                       💬 Chat (step {c.nextStep})
                     </Button>
                   </a>
@@ -339,7 +339,7 @@ function SignatureDialog({ row, open, onOpenChange }: { row: OrderRow; open: boo
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 border-stone-700 px-2 text-[11px] text-stone-300"
+                  className="bg-stone-900/60 h-7 border-stone-700 px-2 text-[11px] text-stone-300"
                   onClick={() => {
                     navigator.clipboard?.writeText(link);
                     toast({ title: "Link dikopi" });
@@ -362,7 +362,7 @@ function SignatureDialog({ row, open, onOpenChange }: { row: OrderRow; open: boo
               {creating ? "Membuat…" : "Buat Link Tanda Tangan"}
             </Button>
           ) : (
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="border-stone-700 text-stone-300">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="bg-stone-900/60 border-stone-700 text-stone-300">
               Selesai
             </Button>
           )}
@@ -570,14 +570,14 @@ export function OrdersTab() {
                               rel="noreferrer"
                               aria-label={`Hubungi ${o.customerName} via WhatsApp`}
                             >
-                              <Button size="sm" variant="outline" className="h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800">
+                              <Button size="sm" variant="outline" className="bg-stone-900/60 h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800">
                                 <Phone aria-hidden className="h-3.5 w-3.5" />
                               </Button>
                             </a>
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800"
+                              className="bg-stone-900/60 h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800"
                               aria-label={`Tulis progres ${o.orderNo}`}
                               onClick={() => setProgresRow(o)}
                             >
@@ -586,12 +586,24 @@ export function OrdersTab() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800"
+                              className="bg-stone-900/60 h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800"
                               aria-label={`Buat tanda tangan ${o.orderNo}`}
                               onClick={() => setSignRow(o)}
                             >
                               <FileSignature aria-hidden className="h-3.5 w-3.5" />
                             </Button>
+                            {/* Task 122: invoice siap cetak untuk pesanan ini */}
+                            <a
+                              href={`/admin/invoice/${encodeURIComponent(o.orderNo)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`Cetak invoice ${o.orderNo}`}
+                              title="Invoice siap cetak / PDF"
+                            >
+                              <Button size="sm" variant="outline" className="bg-stone-900/60 h-8 border-stone-700 px-2 text-stone-300 hover:bg-stone-800">
+                                <ReceiptText aria-hidden className="h-3.5 w-3.5" />
+                              </Button>
+                            </a>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -607,10 +619,10 @@ export function OrdersTab() {
                     {data.total} pesanan · hal. {data.page}/{data.pages}
                   </p>
                   <div className="flex gap-1.5">
-                    <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="h-8 border-stone-700 text-stone-300">
+                    <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="bg-stone-900/60 h-8 border-stone-700 text-stone-300">
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
-                    <Button size="sm" variant="outline" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)} className="h-8 border-stone-700 text-stone-300">
+                    <Button size="sm" variant="outline" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)} className="bg-stone-900/60 h-8 border-stone-700 text-stone-300">
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>

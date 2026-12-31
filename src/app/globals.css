@@ -561,3 +561,34 @@
     animation-play-state: paused !important;
   }
 }
+
+/* ============================================================
+   Task 122 — CETAK INVOICE (/admin/invoice/[orderNo])
+   Alat dashboard (tombol cetak, tautan kembali, catatan internal
+   staf) memakai kelas .pp-admin-no-print dan disembunyikan saat
+   mencetak; kertas dibuat putih pekat agar hasil PDF rapi.
+   ============================================================ */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #1c1917 !important; /* stone-900 */
+  }
+  .pp-admin-no-print,
+  .pp-admin-no-print * {
+    display: none !important;
+  }
+  /* Jangan cetak URL di belakang tautan */
+  a[href]::after {
+    content: none !important;
+  }
+  article,
+  article * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

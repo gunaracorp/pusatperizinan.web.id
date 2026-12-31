@@ -15,7 +15,10 @@
 //   3. Timeout 5 s per batch dipertahankan (urut, anti thundering herd).
 // ============================================================
 
-const MAIN_ORIGIN = process.env.PUSATPERIZINAN_ORIGIN || "https://www.pusatperizinan.com";
+// Host kanonik situs publik adalah APEX tanpa "www" (src/lib/site.ts: varian www
+// di-301 ke apex). Task 122: bawaan diperbaiki dari www → apex, karena POST yang
+// di-redirect 301 diulang browser/fetch sebagai GET → 405 → revalidate gagal diam-diam.
+const MAIN_ORIGIN = process.env.PUSATPERIZINAN_ORIGIN || "https://pusatperizinan.com";
 const BATCH_SIZE = 50; // kontrak endpoint publik: paths wajib array 1–50
 
 function chunk<T>(arr: T[], size: number): T[][] {

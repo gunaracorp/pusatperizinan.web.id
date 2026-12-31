@@ -1,3 +1,37 @@
+## 🗼 [1.6.0] — 2027-01-01 — "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun" (Task 122)
+
+Atas permintaan owner ("maksimalkan websiteku dengan menambahkan fitur-fitur dari AdminLTE v4 & Gentelella"): widget-widget klasik kedua template admin itu diadaptasi ke React + Tailwind **tanpa Bootstrap/jQuery**, diwarnai tema gelap Mission Control. Repo dasar widget: `src/components/admin/widgets.tsx` (Small Box · Callout · Timeline · Stepper) dan logika murni di `src/lib/admin/tools.ts`.
+
+### ✨ Added
+- **Panel "Keuangan & Operasional" di Mission Control**: 6 kartu Small Box (Pendapatan 30 hari dgn sparkline · Total pendapatan · Menunggu pembayaran · Menunggu keputusan · Pesanan dikerjakan · Selesai) · grafik area pendapatan 30 hari (sumbu "rapi" langkah 1/2/5×10ⁿ agar label tidak salah dibulatkan) · "Perlu Keputusan" (refund & konsultasi menunggu) · "Pesanan Berjalan" dgn Stepper 5 tahap yang **dihitung server** (logika identik dgn portal klien situs publik v1.86.0). API baru `GET /api/admin/finance` (OWNER/ADMIN/MANAGER).
+- **Tab `Kalender`** (semua role): kisi bulanan mulai Senin + tombol "Hari ini" + agenda tanggal + "14 Hari ke Depan" + 4 kartu hitung (konsultasi · cuti · kedaluwarsa kontrak/dokumen · periode gajian). API baru `GET /api/admin/calendar?month=YYYY-MM`; data HRIS (cuti, kedaluwarsa, gajian) **hanya** untuk OWNER/ADMIN/MANAGER — peran lain melihat konsultasi saja (`hrisAllowed=false`).
+- **Tab `Jejak Audit`** (OWNER/ADMIN/MANAGER): seluruh `AuditLog` dapat dicari (aksi, entitas, pelaku, kata kunci, jumlah baris), tampilan Linimasa/Tabel, perubahan field (diff) dapat dibuka, ekspor CSV. API baru `GET /api/admin/audit`.
+- **Tab `Refund`** (OWNER/ADMIN/MANAGER): API refund sudah ada sejak Task 75/78 tetapi **belum pernah punya layar** — pengajuan nasabah tidak bisa diputus dari UI selama ini. Kini: saringan status (Diajukan → Putusan terkirim → Disetujui → Pencairan → Dibayar / Ditolak), pencarian, detail tiket, tombol keputusan sesuai langkah yang sah, riwayat tiket.
+- **Tab `Pengguna`** (OWNER mengelola; ADMIN membaca): tambah akun staf, ubah peran, aktifkan/nonaktifkan, reset password, "login terakhir". API `POST /api/admin/users` baru; `PATCH` kini mendukung `role`.
+- **Profil Saya** (klik nama di bilah samping): ubah nama tampilan & ganti password sendiri dgn daftar syarat (min. 10 karakter, tidak berulang, ada angka/simbol). API baru `PATCH /api/admin/auth`; `GET /api/admin/auth` kini juga mengembalikan `email`.
+- **Invoice siap cetak** `/admin/invoice/[orderNo]`: kertas putih di atas dashboard gelap, tombol Cetak / Simpan PDF, stempel LUNAS / BELUM DIBAYAR jujur sesuai status pesanan, kaki dokumen menyatakan "bukan faktur pajak", catatan internal staf otomatis tersembunyi saat mencetak (`.pp-admin-no-print`). Tombol invoice baru di setiap baris tabel Pesanan.
+- **Halaman 404, 500 (error boundary) dan global-error** bergaya dashboard — tanpa menampilkan pesan error mentah (hanya kode `digest` aman untuk pelacakan).
+
+### 🔒 Keamanan & Kepatuhan
+- **Anti-terkunci**: OWNER tidak dapat menonaktifkan atau menurunkan peran akunnya sendiri (400) — dashboard tidak pernah kehilangan pemilik.
+- **Ganti password sendiri**: wajib password saat ini yang benar (403 bila salah), minimal 10 karakter, harus berbeda dari yang lama; sandi **tidak pernah** ditulis ke `AuditLog`.
+- **Privasi refund**: nomor rekening & nomor identitas pemohon disamar di layar sampai staf sengaja menampilkannya (UU PDP 27/2022).
+- **site-sync**: origin default situs publik dikoreksi `https://www.pusatperizinan.com` → `https://pusatperizinan.com` — redirect 301 pada `www` mengubah POST webhook revalidate menjadi GET (405), sehingga cache situs publik bisa tidak ikut segar.
+- Kontrak skema **tidak berubah**: 38 model, `contract.prisma` byte-identik dengan repo saudara (hash-gate Task 77 tetap berlaku).
+
+### ⬆️ Security
+- **Next.js 16.4.1 → 16.5.2** (pinned): versi lama ditandai rentan oleh Next sendiri — `SecurityFatalError` menghentikan build.
+
+### 🐞 Fixed
+- Tombol aksi tabel Pesanan (WhatsApp, progres, tanda tangan) dan beberapa tombol outline lainnya tampil sebagai **kotak putih dengan ikon nyaris tak terlihat** (gaya bawaan tombol berlatar putih di atas dashboard gelap) → diberi latar gelap; ikon kini jelas terbaca (cek kontras otomatis di browser: 0 tombol bermasalah di tab Pesanan/Audit/Pengguna/Refund/dialog Profil).
+- Kartu keuangan: label terpotong di lebar laptop → tersusun 3 kolum hingga layar sangat lebar (2xl), label boleh dua baris di layar sempit; tanpa gulir horizontal di ponsel 390 px.
+
+### 🧪 QA
+- Uji unit baru `scripts/verify-admin-tools.ts` (`npm run test:tools`): **175 PASS / 0 FAIL** — aturan peran, tanggal WIB (tengah malam UTC, tahun kabisat), kisi kalender, progres pesanan, deret pendapatan, sumbu grafik, validasi akun. Menangkap 1 bug alpha (tik sumbu pecahan terakumulasi) sebelum rilis.
+- Smoke E2E baru `scripts/smoke-admin-tools.mjs` (`npm run test:admintools`): **113 PASS / 0 FAIL / 0 SKIP** — 401 anonim di 4 endpoint, bentuk payload finance/calendar/audit, RBAC ADMIN (403 kelola akun), ganti nama → cookie baru, ganti password dua arah (lama 401, baru 200, dikembalikan), audit berjejak tanpa sandi, pesanan QA → revenue bertambah tepat 1, invoice 200/redirect/404, bagian OWNER (buat akun 201, duplikat 409, anti-terkunci 400, akun QA peran rendah → 403 di finance/audit/users, nonaktif → 401 login) + cleanup penuh.
+- E2E browser (agent-browser, 1440×900 & 390×844): login → overview dgn panel keuangan → Kalender → Jejak Audit → Pengguna (ADMIN & OWNER) → Refund → dialog Profil → invoice (PDF 1 halaman rapi, alat dashboard tersembunyi) → 404; **console 0 error**.
+- `tsc --noEmit` 0 error · `eslint` 0 temuan · build produksi lolos · regresi smoke HRIS & Payroll tetap hijau.
+
 ## 💰 [1.5.0] — 2026-12-18 — "Company OS Fase 2 — ERP Payroll & Keuangan Internal" (Task 101)
 
 ROADMAP-99 **langkah 101** (FASE 13) HIDUP di dashboard: tab **ERP · Payroll** — modul ERP kedua.

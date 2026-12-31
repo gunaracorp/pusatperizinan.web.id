@@ -9,7 +9,7 @@ import {
   Gauge, Users, Target, CalendarClock, MessageSquare, SearchCheck, BookUser,
   RefreshCw, LogOut, Menu, Database, Trash2, Radio, ShieldCheck,
   Bell, Volume2, VolumeX, Flame, Wallet, Newspaper, Building2, Briefcase,
-  Network, Banknote,
+  Network, Banknote, CalendarDays, ScrollText, UserCog, ReceiptText, UserRound,
 } from "lucide-react";
 import { triggerRefresh, timeWIB, relativeTime } from "@/components/admin/shared";
 import { OverviewTab } from "@/components/admin/overview";
@@ -26,16 +26,25 @@ import { ServicesTab } from "@/components/admin/services";
 import { OperationsTab } from "@/components/admin/operations";
 import { HrisTab } from "@/components/admin/hris";
 import { PayrollTab } from "@/components/admin/payroll";
+import { CalendarTab } from "@/components/admin/calendar";
+import { AuditTab } from "@/components/admin/audit";
+import { UsersTab } from "@/components/admin/users";
+import { RefundsTab } from "@/components/admin/refunds";
+import { ProfileDialog } from "@/components/admin/profile-dialog";
+import { APP_VERSION } from "@/lib/version";
 import type { AdminRole } from "@/lib/admin-auth";
 
 // ============================================================
 // MISSION CONTROL — shell utama (sidebar + header + tab)
 // pusatperizinan.web.id (Task 75): NAV difilter per role RBAC.
+// Task 122 (v1.6.0): + tab Kalender, Jejak Audit, Pengguna, Refund;
+// + dialog "Profil Saya"; label versi dibaca dari version.ts.
 // ============================================================
 
 type TabId =
   | "overview" | "hris" | "payroll" | "cms" | "services" | "operations" | "orders" | "leads"
-  | "pipeline" | "consult" | "chats" | "checks" | "collections" | "notifications";
+  | "pipeline" | "consult" | "chats" | "checks" | "collections" | "notifications"
+  | "calendar" | "audit" | "users" | "refunds";
 
 const NAV: { id: TabId; label: string; icon: typeof Gauge; roles: AdminRole[] }[] = [
   { id: "overview", label: "Mission Control", icon: Gauge, roles: ["OWNER", "ADMIN", "MANAGER"] },
@@ -45,6 +54,7 @@ const NAV: { id: TabId; label: string; icon: typeof Gauge; roles: AdminRole[] }[
   { id: "services", label: "Layanan (CMS)", icon: Building2, roles: ["OWNER", "ADMIN", "EDITOR", "CATALOG"] },
   { id: "operations", label: "Master Operations", icon: Briefcase, roles: ["OWNER", "ADMIN", "MANAGER", "EDITOR", "SEO", "CATALOG", "KARYAWAN"] },
   { id: "orders", label: "Pesanan 💳", icon: Wallet, roles: ["OWNER", "ADMIN", "MANAGER"] },
+  { id: "refunds", label: "Refund", icon: ReceiptText, roles: ["OWNER", "ADMIN", "MANAGER"] },
   { id: "leads", label: "Leads", icon: Users, roles: ["OWNER", "ADMIN", "MANAGER", "KARYAWAN"] },
   { id: "pipeline", label: "Pipeline", icon: Target, roles: ["OWNER", "ADMIN", "MANAGER"] },
   { id: "consult", label: "Konsultasi", icon: CalendarClock, roles: ["OWNER", "ADMIN", "MANAGER", "KARYAWAN"] },
@@ -52,6 +62,9 @@ const NAV: { id: TabId; label: string; icon: typeof Gauge; roles: AdminRole[] }[
   { id: "checks", label: "AI Checker", icon: SearchCheck, roles: ["OWNER", "ADMIN", "KARYAWAN"] },
   { id: "collections", label: "Database", icon: BookUser, roles: ["OWNER", "ADMIN", "MANAGER", "CATALOG"] },
   { id: "notifications", label: "Notifikasi", icon: Bell, roles: ["OWNER", "ADMIN"] },
+  { id: "calendar", label: "Kalender", icon: CalendarDays, roles: ["OWNER", "ADMIN", "MANAGER", "KARYAWAN"] },
+  { id: "audit", label: "Jejak Audit", icon: ScrollText, roles: ["OWNER", "ADMIN", "MANAGER"] },
+  { id: "users", label: "Pengguna", icon: UserCog, roles: ["OWNER", "ADMIN"] },
 ];
 
 interface FreshLog {
@@ -103,6 +116,8 @@ export function AdminDashboard() {
   const [soundOn, setSoundOn] = useState(true);
   const [role, setRole] = useState<AdminRole | null>(null);
   const [userName, setUserName] = useState<string>("");
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [profileOpen, setProfileOpen] = useState(false);
   // Task 78 (v1.3.0): alat data demo hanya OWNER/ADMIN — server juga menolak
   // (403) bila role lain memanggil /api/admin/seed langsung.
   const canSeed = role === "OWNER" || role === "ADMIN";
@@ -127,6 +142,7 @@ export function AdminDashboard() {
         if (json.success && json.data?.authed) {
           setRole((json.data.role as AdminRole) ?? "ADMIN");
           setUserName(String(json.data.name ?? ""));
+          setUserEmail(String(json.data.email ?? ""));
         } else {
           window.location.reload(); // sesi gugur → login
         }
@@ -330,11 +346,29 @@ export function AdminDashboard() {
 
         <div className="mt-auto pt-4">
           {userName && (
-            <div className="mb-2 rounded-xl border border-stone-800 bg-stone-900/60 px-3 py-2">
-              <p className="text-xs font-semibold text-stone-200">{userName}</p>
-              <p className="text-[10px] uppercase tracking-wider text-emerald-400">{role ?? "—"} · pusatperizinan.web.id</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              className="mb-2 flex w-full items-center gap-2.5 rounded-xl border border-stone-800 bg-stone-900/60 px-3 py-2 text-left transition-colors hover:border-stone-700 hover:bg-stone-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+              aria-label="Buka profil saya"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-bold text-emerald-300" aria-hidden>
+                {userName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?"}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold text-stone-200">{userName}</span>
+                <span className="block truncate text-[10px] uppercase tracking-wider text-emerald-400">{role ?? "—"} · pusatperizinan.web.id</span>
+              </span>
+            </button>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setProfileOpen(true)}
+            className="w-full justify-start text-stone-400 hover:bg-stone-800 hover:text-stone-200"
+          >
+            <UserRound aria-hidden className="mr-2 h-4 w-4" /> Profil saya
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -343,7 +377,7 @@ export function AdminDashboard() {
           >
             <LogOut aria-hidden className="mr-2 h-4 w-4" /> Keluar
           </Button>
-          <p className="mt-3 px-1 text-[11px] text-stone-600">v1.5.0 · noindex · sesi 12 jam · satu DB dengan situs publik</p>
+          <p className="mt-3 px-1 text-[11px] text-stone-600">v{APP_VERSION} · noindex · sesi 12 jam · satu DB dengan situs publik</p>
         </div>
       </aside>
 
@@ -437,7 +471,7 @@ export function AdminDashboard() {
 
         {/* Tab content */}
         <main className="min-w-0 flex-1 p-4 md:p-6">
-          {tab === "overview" && <OverviewTab />}
+          {tab === "overview" && <OverviewTab onNavigate={(t) => go(t as TabId)} />}
           {tab === "hris" && <HrisTab role={role} />}
           {tab === "payroll" && <PayrollTab role={role} />}
           {tab === "cms" && <CmsTab />}
@@ -451,8 +485,14 @@ export function AdminDashboard() {
           {tab === "checks" && <ChecksTab />}
           {tab === "collections" && <CollectionsTab />}
           {tab === "notifications" && <NotificationsTab />}
+        {tab === "calendar" && <CalendarTab />}
+        {tab === "audit" && <AuditTab />}
+        {tab === "users" && <UsersTab role={role} />}
+        {tab === "refunds" && <RefundsTab role={role} />}
         </main>
       </div>
+
+      <ProfileDialog me={userName ? { name: userName, role: role ?? "", email: userEmail } : null} open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }
