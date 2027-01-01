@@ -40,10 +40,15 @@ function ok(cond, name, extra) {
 }
 function skipped(name) { skip++; console.log(`  SKIP ${name}`); }
 
+// Sumber konfigurasi: file .env repo BERWENANG bila ada (seperti prisma.config.ts —
+// shell sandbox bisa mewarisi DATABASE_URL template SQLite yang keliru), lalu fallback
+// ke process.env (CI menyuntik variabel lewat workflow, tanpa file .env).
 function envOf(name) {
-  const line = readFileSync(".env", "utf8").split("\n").find((l) => l.startsWith(name + "=")) ?? "";
-  const v = line.slice(name.length + 1).trim();
-  return v.replace(/^(['"])([\s\S]*)\1$/, "$2");
+  let text = "";
+  try { text = readFileSync(".env", "utf8"); } catch { /* tanpa .env (CI) */ }
+  const line = text.split("\n").find((l) => l.startsWith(name + "=")) ?? "";
+  if (line) return line.slice(name.length + 1).trim().replace(/^(['"])([\s\S]*)\1$/, "$2");
+  return process.env[name] ?? "";
 }
 
 async function api(path, opts = {}, cookie, headers = {}) {
@@ -248,12 +253,19 @@ async function main() {
     const ra = Number(seq[5].match(/RA=(\d+)/)?.[1] ?? 0);
     ok(seq[5].startsWith("429") && ra >= 1 && ra <= 600, `percobaan ke-6 → 429 + Retry-After 1..600`, seq[5]);
     ok((await login("admin", ADMIN_PASS, IP8)).status === 429, "password BENAR saat terkunci → tetap 429");
-    ok((await login("editor", SEED.editor ?? "x", IP8)).status === (SEED.editor ? 200 : 429), "username LAIN dari IP yang sama tidak terkunci");
-    const IP8b = IP8 + "b";
-    for (let i = 0; i < 4; i++) await login("seo", "password-salah-2027", IP8b);
-    ok((await login("seo", SEED.seo ?? "x", IP8b)).status === 200, "4 gagal lalu sukses → 200");
-    for (let i = 0; i < 4; i++) await login("seo", "password-salah-2027", IP8b);
-    ok((await login("seo", "password-salah-2027", IP8b)).status === 401, "hitungan direset oleh login sukses (4 gagal lagi belum terkunci)");
+    // Username lain (bukan admin) yang passwordnya diketahui — bila tidak ada di env, cukup
+    // pastikan ia TIDAK terkunci (401 = kredensial diproses, bukan 429).
+    const other = Object.keys(ROLE_OF).find((u) => u !== "admin" && SEED[u]);
+    ok((await login(other ?? "editor", other ? SEED[other] : "password-salah-2027", IP8)).status === (other ? 200 : 401), "username LAIN dari IP yang sama tidak terkunci");
+    if (other) {
+      const IP8b = IP8 + "b";
+      for (let i = 0; i < 4; i++) await login(other, "password-salah-2027", IP8b);
+      ok((await login(other, SEED[other], IP8b)).status === 200, "4 gagal lalu sukses → 200");
+      for (let i = 0; i < 4; i++) await login(other, "password-salah-2027", IP8b);
+      ok((await login(other, "password-salah-2027", IP8b)).status === 401, "hitungan direset oleh login sukses (4 gagal lagi belum terkunci)");
+    } else {
+      skipped("reset hitungan throttle oleh login sukses (hanya akun admin yang dikonfigurasi)");
+    }
     const IP8c = IP8 + "c";
     const csrfLock = await login("admin", ADMIN_PASS, IP8c, { origin: "https://evil.example" });
     ok(csrfLock.status === 403, "request lintas situs ditolak SEBELUR throttle (tidak mengunci siapa pun)");
