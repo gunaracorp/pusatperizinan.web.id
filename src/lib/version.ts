@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.6.1";
+export const APP_VERSION = "1.7.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi";
+export const RELEASE_NAME = "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2027-01-02";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,18 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.7.0",
+    date: "2027-01-02",
+    type: "minor",
+    name: "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru",
+    taskId: "124",
+    highlights: [
+      "MANDAT OWNER (setelah dijelaskan risikonya): password BAWAAN B3rk@h165165 kembali tersimpan di kode sebagai DEFAULT_SEED_PASSWORD — dipakai HANYA saat tabel AdminUser kosong (instalasi baru) dan akun tersebut tidak punya entri di env ADMIN_SEED_PASSWORDS. Akun yang SUDAH ADA di database produksi TIDAK berubah.",
+      "Urutan prioritas: (1) env ADMIN_SEED_PASSWORDS per akun (minimal 8 karakter) → (2) password bawaan. Jalur 'password acak kripto' dari Task 77 digantikan password bawaan; peringatan [ADMIN-SEED] tercetak di log server tanpa mencetak nilai passwordnya.",
+      "Repo ini PUBLIK — password bawaan hukumnya TERKETAHUI: wajib diganti setelah login pertama (OWNER → Pengguna, atau Profil Saya); produksi dianjurkan menetapkan ADMIN_SEED_PASSWORDS agar password bawaan tidak pernah terpakai. QA: instalasi baru diverifikasi end-to-end (6 akun login dengan password bawaan; akun dengan env memakai nilai env)."
+    ],
+  },
   {
     version: "1.6.1",
     date: "2027-01-02",

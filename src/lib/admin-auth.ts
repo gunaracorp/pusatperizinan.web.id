@@ -163,16 +163,16 @@ export function isCrossSiteRequest(req: { headers: { get(name: string): string |
 // ---------- Seed 6 pengguna default ----------
 
 /** Definisi 6 akun default (mandat owner: CEO, admin, manager, editor,
- * SEO, karyawan) — TANPA password.
- * P5/I-01 (Task 77, v1.2.0): password default TIDAK lagi ditulis di kode
- * (dulu 6 password ter-commit di repo + tercantum di README = hukumnya
- * TERKETAHUI publik). Sumber password bootstrap, urut prioritas:
- *   1. env `ADMIN_SEED_PASSWORDS` — JSON {"ceo":"…","admin":"…",…}
- *   2. Acak kripto (crypto.randomBytes, 18 karakter) — dicetak SEKALI
- *      ke log server dengan penanda [ADMIN-SEED] saat seeding berjalan.
- * Akun yang SUDAH ADA di database tidak terpengaruh (seed hanya jalan
- * saat tabel kosong); rotasi password rutin via dashboard (OWNER →
- * menu Pengguna). */
+ * SEO, karyawan) — struktur akun saja (tanpa password per akun).
+ * Riwayat aturan password bootstrap:
+ *  • v1.0.0–v1.1.0: 6 password default ter-commit di kode + README.
+ *  • Task 77 (v1.2.0, temuan audit I-01): password default DIHAPUS dari repo
+ *    (hukumnya TERKETAHUI publik) → env `ADMIN_SEED_PASSWORDS` atau acak.
+ *  • Task 124 (v1.7.0, mandat owner "kerjakan"): password BAWAAN kembali ada
+ *    di kode untuk instalasi baru — `DEFAULT_SEED_PASSWORD` — dengan syarat
+ *    env `ADMIN_SEED_PASSWORDS` tetap MENIMPA-nya per akun, dan peringatan
+ *    wajib tercetak di log. Repo ini publik: password bawaan WAJIB diganti
+ *    setelah login pertama. */
 export const DEFAULT_ADMIN_USERS: { username: string; email: string; name: string; role: AdminRole }[] = [
   { username: "ceo", email: "ceo@pusatperizinan.web.id", name: "CEO / Owner", role: "OWNER" },
   { username: "admin", email: "admin@pusatperizinan.web.id", name: "Administrator", role: "ADMIN" },
@@ -182,8 +182,16 @@ export const DEFAULT_ADMIN_USERS: { username: string; email: string; name: strin
   { username: "karyawan", email: "karyawan@pusatperizinan.web.id", name: "Karyawan Operasional", role: "KARYAWAN" },
 ];
 
+/** Password BAWAAN akun bootstrap (Task 124, v1.7.0 — mandat owner).
+ *  Dipakai HANYA ketika tabel AdminUser kosong DAN akun tersebut tidak punya
+ *  entri valid di env `ADMIN_SEED_PASSWORDS`. Karena repo ini publik, nilai
+ *  ini harus dianggap TERKETAHUI: ganti setelah login pertama (OWNER → menu
+ *  Pengguna, atau Profil Saya). Produksi dianjurkan menetapkan
+ *  `ADMIN_SEED_PASSWORDS` agar password bawaan tidak pernah terpakai. */
+export const DEFAULT_SEED_PASSWORD = "B3rk@h165165";
+
 /** Password bootstrap per akun: env ADMIN_SEED_PASSWORDS dulu, sisanya
- * acak kripto yang dicatat sekali ke log server. */
+ * password BAWAAN (DEFAULT_SEED_PASSWORD) dengan peringatan di log. */
 function resolveSeedPasswords(): Record<string, string> {
   const out: Record<string, string> = {};
   let fromEnv: Record<string, string> = {};
@@ -197,26 +205,33 @@ function resolveSeedPasswords(): Record<string, string> {
         else if (v !== undefined) console.warn(`[admin-auth] ADMIN_SEED_PASSWORDS.${u.username} diabaikan — minimal 8 karakter`);
       }
     } catch {
-      console.warn("[admin-auth] ADMIN_SEED_PASSWORDS bukan JSON valid — diabaikan, pakai password acak");
+      console.warn("[admin-auth] ADMIN_SEED_PASSWORDS bukan JSON valid — diabaikan, pakai password BAWAAN");
     }
   }
+  const usingDefault: string[] = [];
   for (const u of DEFAULT_ADMIN_USERS) {
     if (fromEnv[u.username]) {
       out[u.username] = fromEnv[u.username];
       continue;
     }
-    const generated = crypto.randomBytes(14).toString("base64url");
-    out[u.username] = generated;
-    console.log(`[ADMIN-SEED] Akun "${u.username}" (${u.email}) — password bootstrap: ${generated}`);
-    console.log(`[ADMIN-SEED] Simpan sekarang, lalu GANTI via dashboard (menu Pengguna) — baris ini hanya muncul sekali.`);
+    out[u.username] = DEFAULT_SEED_PASSWORD;
+    usingDefault.push(u.username);
+  }
+  if (usingDefault.length) {
+    // Nilai password sengaja TIDAK dicetak — cukup nama akun + perintah ganti.
+    console.warn(
+      `[ADMIN-SEED] Password BAWAAN dari kode dipakai untuk akun: ${usingDefault.join(", ")}. ` +
+        "Repo ini publik — WAJIB ganti password akun tersebut setelah login pertama (menu Pengguna / Profil Saya)."
+    );
   }
   return out;
 }
 
 /** Idempoten: isi 6 akun default bila tabel AdminUser masih kosong.
  * Dipanggil otomatis saat login pertama — bootstrap tanpa akses terminal.
- * Password berasal dari resolveSeedPasswords() (env atau acak tercatat
- * di log) — tidak ada lagi password yang di-commit ke repo. */
+ * Password berasal dari resolveSeedPasswords(): env ADMIN_SEED_PASSWORDS
+ * bila ada, selain itu password BAWAAN DEFAULT_SEED_PASSWORD (Task 124,
+ * v1.7.0 — mandat owner; wajib diganti setelah login pertama). */
 export async function ensureAdminUsersSeeded(): Promise<void> {
   try {
     const count = await db.adminUser.count({});

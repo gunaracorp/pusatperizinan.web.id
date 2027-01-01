@@ -175,3 +175,20 @@ Work Log:
 
 Stage Summary:
 - v1.6.1 "Gembok Hidup" — gerbang login terbukti bersih lewat 78 uji regresi otomatis + E2E browser; satu bug kritis hak akses (peran beku 12 jam), satu bug UX yang membuat staf laptop tak bisa logout, dan lima celah pengerasan ditutup. Dependensi disegarkan; Prisma sengaja tetap di RC karena lompatan ke stabil adalah migrasi basis data produksi 10 langkah (butuh keputusan owner, backup, dan latihan). Token GitHub yang ditempel owner di chat WAJIB di-revoke setelah push.
+
+---
+Task ID: 124
+Agent: Z.ai Code (main agent; mandat owner: "apa user id dan passwordnya atau kamu buat password default B3rk@h165165 itu … updates ke github" → setelah risiko dijelaskan: "kerjakan")
+Task: Password bawaan untuk instalasi baru — rilis v1.7.0 "Kunci Bawaan".
+
+Work Log:
+- Dijelaskan dulu ke owner: repo publik → password di kode = terketahui siapa pun; seed hanya berjalan saat tabel AdminUser kosong sehingga akun produksi yang sudah ada TIDAK berubah; repo sejak Task 77 sengaja tanpa password default. Owner memutuskan tetap mau ("kerjakan") → dikerjakan dengan syarat minimal: env ADMIN_SEED_PASSWORDS tetap menimpa per akun, dan peringatan wajib tercetak di log.
+- src/lib/admin-auth.ts: + export DEFAULT_SEED_PASSWORD = "B3rk@h165165"; resolveSeedPasswords() kini memakai env per akun bila ada, selain itu password bawaan (menggantikan crypto.randomBytes + log nilai acak); satu console.warn [ADMIN-SEED] berisi nama akun yang memakai bawaan — nilai password tidak dicetak. Dokumentasi blok seed menulis riwayat aturan v1.0 → v1.2 (I-01) → v1.7.
+- scripts/seed-admin-users.ts: komentar kepala yang usang ("password default tercantum di README") diganti dengan aturan sebenarnya.
+- README: Quick Start, §05 (judul + 3 langkah bootstrap + riwayat), §08 langkah 1, §09 checklist DNS, §11 tabel env, §15 standar mutu, FAQ "Kenapa password default terlihat di source code?" — semua kini menyatakan dengan jujur bahwa password bawaan ada di kode atas mandat owner. .env.example: komentar ADMIN_SEED_PASSWORDS disinkronkan.
+- QA INSTALASI BARU: cluster PostgreSQL embedded baru (.pgdata disisihkan, ensure-pg.sh init + db init/sign), .env sementara tanpa ADMIN_SEED_PASSWORDS kecuali {"admin":…} → server produksi standalone v1.7.0: ceo/manager/editor/seo/karyawan + B3rk@h165165 → 200; admin + B3rk@h165165 → 401; admin + nilai env → 200; log memuat peringatan [ADMIN-SEED] untuk 5 akun dan TIDAK memuat nilai password; /api/version → 1.7.0.
+- QA REGRESI (sandbox lama dipulihkan): test:login 79 PASS/0 FAIL · test:admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0 · test:tools 175 PASS; akun lama menolak password bawaan (401) dan menerima password lamanya (200) — bukti akun yang sudah ada tidak berubah.
+- VERSIONING 8 titik v1.7.0: version.ts (MINOR: perilaku bootstrap baru) · package.json + lockfile (npm version) · ver.json (ver:gen, 10 rilis) · /api/version · CHANGELOG [1.7.0] · WORKLOG (entri ini) · STATE §1–§2 · README.
+
+Stage Summary:
+- v1.7.0 "Kunci Bawaan" — instalasi baru bisa masuk dengan user id ceo/admin/manager/editor/seo/karyawan dan password B3rk@h165165; env ADMIN_SEED_PASSWORDS tetap menimpa per akun; akun yang sudah ada tidak berubah. Karena repo publik, password bawaan wajib diganti setelah login pertama. Token GitHub owner yang ditempel di chat WAJIB di-revoke.
