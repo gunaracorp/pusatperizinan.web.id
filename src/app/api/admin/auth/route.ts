@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import {
   ADMIN_COOKIE, createToken, verifyToken,
-  ensureAdminUsersSeeded, hashPassword, verifyPassword, type AdminSession,
+  ensureAdminUsersSeeded, hashPassword, verifyPassword, isCrossSiteRequest, type AdminSession,
 } from "@/lib/admin-auth";
 import { parseOwnAccount } from "@/lib/admin/tools";
 import { writeAudit } from "@/lib/content-cms";
@@ -18,6 +18,11 @@ import { loginThrottleCheck, loginThrottleFail, loginThrottleSuccess } from "@/l
 // Task 78 (v1.3.0): fallback transisi password tunggal
 // ADMIN_PASSWORD DIHAPUS — username kini WAJIB, semua login
 // lewat akun RBAC (satu akun per orang, aksi ter-audit).
+// Task 123 (v1.6.1) "Gembok Hidup": request mutasi lintas-situs
+// ditolak (login CSRF), durasi respons setara untuk akun yang tak
+// ditemukan (anti enumerasi timing), karakter kontrol dibersihkan,
+// kegagalan basis data dilaporkan 503 (bukan 400 menyesatkan), dan
+// seluruh respons endpoint ini `Cache-Control: no-store`.
 // GET  — info sesi (untuk dashboard menampilkan nama & role)
 // DELETE — logout
 // ============================================================
@@ -29,77 +34,127 @@ const COOKIE_OPTS = {
   path: "/",
 };
 
+/** Batas masukan wajar — lebih dari ini ditolak tanpa menyentuh DB. */
+const USERNAME_MAX = 120;
+const PASSWORD_MAX = 512;
+
+/** Hash umpan (scrypt) untuk jalur "akun tidak ditemukan" agar durasi
+ * respons setara dengan jalur "password salah" — username tidak bisa
+ * dienumerasi lewat pengukuran waktu (Task 123). */
+const DUMMY_PASSWORD_HASH = hashPassword("pp-timing-equalizer");
+
+/** Respons JSON endpoint sesi: tidak boleh disimpan cache mana pun. */
+function sessionJson(data: unknown, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
+}
+
+function crossSiteRejected() {
+  return sessionJson({ success: false, error: "Permintaan lintas situs ditolak." }, 403);
+}
+
 export async function POST(req: NextRequest) {
+  if (isCrossSiteRequest(req)) return crossSiteRejected();
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return sessionJson({ success: false, error: "Request tidak valid" }, 400);
+  }
+  const input = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
+  // Karakter kontrol (termasuk NUL — ditolak PostgreSQL dengan exception)
+  // dibersihkan agar username aneh tidak pernah memicu error basis data.
+  const username = typeof input.username === "string"
+    ? input.username.replace(/[\u0000-\u001f\u007f]/g, "").trim().toLowerCase()
+    : "";
+  const password = typeof input.password === "string" ? input.password : "";
+
+  if (!password) {
+    return sessionJson({ success: false, error: "Password wajib diisi." }, 400);
+  }
+  // Task 78 (v1.3.0): username WAJIB — jalur password-tunggal legacy
+  // (env ADMIN_PASSWORD, sesi id "legacy") sudah dihapus; login hanya
+  // lewat akun RBAC agar setiap aksi terikat identitas + audit trail.
+  if (!username) {
+    return sessionJson(
+      { success: false, error: "Username wajib diisi (ceo, admin, manager, editor, seo, atau karyawan)." },
+      400
+    );
+  }
+  // Masukan di luar batas wajar: ditolak sebagai kredensial salah (tanpa
+  // oracle tambahan, tanpa kueri basis data).
+  if (username.length > USERNAME_MAX || password.length > PASSWORD_MAX) {
+    return sessionJson({ success: false, error: "Username atau password salah." }, 401);
+  }
+
+  // Task 76 (v1.1.0): gerbang anti-brute-force sebelum menyentuh DB
+  const throttle = loginThrottleCheck(req, username);
+  if (!throttle.allowed) {
+    return sessionJson(
+      { success: false, error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${throttle.retryAfterSeconds} detik.` },
+      429,
+      { "Retry-After": String(throttle.retryAfterSeconds) }
+    );
+  }
+
+  let session: AdminSession | null = null;
+
+  // Jalur RBAC multi-user (satu-satunya jalur login sejak v1.3.0)
+  const email = username.includes("@") ? username : `${username}@pusatperizinan.web.id`;
+  let user: Awaited<ReturnType<typeof db.adminUser.findUnique>> | null = null;
   try {
     await ensureAdminUsersSeeded();
-    const body = await req.json();
-    const password = typeof body.password === "string" ? body.password : "";
-    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
-
-    if (!password) {
-      return NextResponse.json({ success: false, error: "Password wajib diisi." }, { status: 400 });
-    }
-    // Task 78 (v1.3.0): username WAJIB — jalur password-tunggal legacy
-    // (env ADMIN_PASSWORD, sesi id "legacy") sudah dihapus; login hanya
-    // lewat akun RBAC agar setiap aksi terikat identitas + audit trail.
-    if (!username) {
-      return NextResponse.json(
-        { success: false, error: "Username wajib diisi (ceo, admin, manager, editor, seo, atau karyawan)." },
-        { status: 400 }
-      );
-    }
-
-    // Task 76 (v1.1.0): gerbang anti-brute-force sebelum menyentuh DB
-    const throttle = loginThrottleCheck(req, username);
-    if (!throttle.allowed) {
-      return NextResponse.json(
-        { success: false, error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${throttle.retryAfterSeconds} detik.` },
-        { status: 429, headers: { "Retry-After": String(throttle.retryAfterSeconds) } }
-      );
-    }
-
-    let session: AdminSession | null = null;
-
-    // Jalur RBAC multi-user (satu-satunya jalur login sejak v1.3.0)
-    const email = username.includes("@") ? username : `${username}@pusatperizinan.web.id`;
-    const user = await db.adminUser.findUnique({ where: { email } });
-    if (user && user.isActive !== false && verifyPassword(password, String(user.passwordHash))) {
-      session = {
-        id: String(user.id),
-        email: String(user.email),
-        name: String(user.name),
-        role: String(user.role) as AdminSession["role"],
-      };
-      await db.adminUser.update({ where: { id: String(user.id) }, data: { lastLoginAt: new Date() } as any });
-    }
-
-    if (!session) {
-      loginThrottleFail(req, username); // Task 76: catat kegagalan
-      return NextResponse.json({ success: false, error: "Username atau password salah." }, { status: 401 });
-    }
-
-    loginThrottleSuccess(req, username); // Task 76: login sukses → reset riwayat
-    const { token, maxAge } = createToken(session);
-    const res = NextResponse.json({ success: true, data: { authed: true, name: session.name, role: session.role } });
-    res.cookies.set(ADMIN_COOKIE, token, { ...COOKIE_OPTS, maxAge });
-    return res;
-  } catch {
-    return NextResponse.json({ success: false, error: "Request tidak valid" }, { status: 400 });
+    user = await db.adminUser.findUnique({ where: { email } });
+  } catch (e) {
+    // Basis data tidak terjangkau: jangan disamarkan sebagai "request tidak
+    // valid" (400) — laporkan 503 agar staf & pemantau tahu ini gangguan sistem.
+    console.error("[admin-auth] login gagal: basis data tidak terjangkau", e instanceof Error ? e.message : e);
+    return sessionJson({ success: false, error: "Sistem sedang tidak tersedia. Coba lagi sebentar." }, 503);
   }
+
+  // Selalu jalankan tepat SATU verifikasi scrypt, baik akun ditemukan maupun
+  // tidak, agar durasi respons tidak membocorkan keberadaan akun.
+  const usable = user !== null && user.isActive !== false;
+  const passwordOk = verifyPassword(password, usable ? String(user.passwordHash) : DUMMY_PASSWORD_HASH);
+  if (usable && passwordOk && user) {
+    session = {
+      id: String(user.id),
+      email: String(user.email),
+      name: String(user.name),
+      role: String(user.role) as AdminSession["role"],
+    };
+    try {
+      await db.adminUser.update({ where: { id: String(user.id) }, data: { lastLoginAt: new Date() } as any });
+    } catch {
+      // pembaruan "login terakhir" bersifat informasional — jangan gagalkan login
+    }
+  }
+
+  if (!session) {
+    loginThrottleFail(req, username); // Task 76: catat kegagalan
+    return sessionJson({ success: false, error: "Username atau password salah." }, 401);
+  }
+
+  loginThrottleSuccess(req, username); // Task 76: login sukses → reset riwayat
+  const { token, maxAge } = createToken(session);
+  const res = sessionJson({ success: true, data: { authed: true, name: session.name, role: session.role } });
+  res.cookies.set(ADMIN_COOKIE, token, { ...COOKIE_OPTS, maxAge });
+  return res;
 }
 
 export async function GET() {
   const store = await cookies();
   const session = await verifyToken(store.get(ADMIN_COOKIE)?.value);
-  return NextResponse.json({
+  return sessionJson({
     success: true,
     // Task 122: + email — untuk dialog "Profil Saya" (tanpa kueri tambahan).
     data: { authed: Boolean(session), name: session?.name, role: session?.role, email: session?.email },
   });
 }
 
-export async function DELETE() {
-  const res = NextResponse.json({ success: true, data: { authed: false } });
+export async function DELETE(req: NextRequest) {
+  if (isCrossSiteRequest(req)) return crossSiteRejected();
+  const res = sessionJson({ success: true, data: { authed: false } });
   res.cookies.set(ADMIN_COOKIE, "", { ...COOKIE_OPTS, maxAge: 0 });
   return res;
 }
@@ -114,31 +169,32 @@ export async function DELETE() {
 // Setiap perubahan berjejak di AuditLog (tanpa PII di ringkasan).
 // ============================================================
 export async function PATCH(req: NextRequest) {
+  if (isCrossSiteRequest(req)) return crossSiteRejected();
   const store = await cookies();
   const me = await verifyToken(store.get(ADMIN_COOKIE)?.value);
-  if (!me) return NextResponse.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  if (!me) return sessionJson({ success: false, error: "Tidak terautentikasi" }, 401);
 
   try {
     const parsed = parseOwnAccount(await req.json().catch(() => null));
-    if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
+    if (!parsed.ok) return sessionJson({ success: false, error: parsed.error }, 400);
     const value = parsed.value;
 
     const user = await db.adminUser.findUnique({ where: { id: me.id } });
     if (!user || user.isActive === false) {
-      return NextResponse.json({ success: false, error: "Akun tidak aktif." }, { status: 403 });
+      return sessionJson({ success: false, error: "Akun tidak aktif." }, 403);
     }
 
     const data: Record<string, unknown> = {};
     if (value.name !== undefined && value.name !== String(user.name)) data.name = value.name;
     if (value.newPassword !== undefined && value.currentPassword !== undefined) {
       if (!verifyPassword(value.currentPassword, String(user.passwordHash))) {
-        return NextResponse.json({ success: false, error: "Password saat ini salah." }, { status: 403 });
+        return sessionJson({ success: false, error: "Password saat ini salah." }, 403);
       }
       data.passwordHash = hashPassword(value.newPassword);
     }
 
     if (Object.keys(data).length === 0) {
-      return NextResponse.json({ success: true, data: { name: String(user.name) }, unchanged: true });
+      return sessionJson({ success: true, data: { name: String(user.name) }, unchanged: true });
     }
 
     await db.adminUser.update({ where: { id: me.id }, data: data as never });
@@ -153,7 +209,7 @@ export async function PATCH(req: NextRequest) {
     });
 
     const name = String(data.name ?? user.name);
-    const res = NextResponse.json({ success: true, data: { name } });
+    const res = sessionJson({ success: true, data: { name } });
     if (data.name !== undefined) {
       // Nama tersimpan di dalam token — terbitkan ulang agar sesi & UI konsisten.
       const { token, maxAge } = createToken({ ...me, name });
@@ -161,6 +217,6 @@ export async function PATCH(req: NextRequest) {
     }
     return res;
   } catch {
-    return NextResponse.json({ success: false, error: "Request tidak valid" }, { status: 400 });
+    return sessionJson({ success: false, error: "Request tidak valid" }, 400);
   }
 }

@@ -1,3 +1,33 @@
+## 🔐 [1.6.1] — 2027-01-02 — "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi" (Task 123)
+
+Atas permintaan owner ("install kedua repo, upgrade apa yang belum di-upgrade, test login pusatperizinan.web.id pastikan tidak ada bug satupun, push ke GitHub"): gerbang login diaudit menyeluruh — pembacaan kode, pemrotesan HTTP pada build produksi (token palsu, CSRF, timing, throttle, muatan tepi), dan E2E browser desktop + ponsel — lalu setiap temuan diperbaiki dan dikunci dengan smoke test regresi.
+
+### 🐞 Fixed
+- **BUG KRITIS "sesi beku" — perubahan peran tidak berlaku pada sesi aktif.** Token sesi menyimpan peran & nama saat login, dan `verifyToken` hanya memeriksa ulang `isActive`. Akibatnya akun yang diturunkan OWNER (mis. ADMIN → KARYAWAN) **tetap memakai hak ADMIN hingga 12 jam** di sesi yang sedang berjalan (terbukti: `GET /api/admin/users` dengan sesi lama tetap 200). Kini token hanyalah "tiket": id, email, nama, dan terutama **peran selalu dibaca dari basis data pada setiap request** — penurunan/penaikan peran berlaku **seketika** di semua sesi, dan peran yang tidak dikenal di DB membuat sesi gugur (fail-closed). Nonaktifkan akun sudah benar sejak v1.1.0 (tetap teruji).
+- **Tombol "Keluar" tidak terjangkau di layar laptop.** Sidebar desktop `sticky h-screen` memuat 18 tab + Alat Data (±1.189 px) tanpa area gulir, sehingga footer sidebar (profil · Keluar · versi) terdorong ke y≈1.112 px dan **tidak pernah terlihat** pada viewport lebih pendek dari ±1.190 px — staf tidak bisa logout lewat UI (di 1440×900 terbukti lewat browser). Navigasi kini menyusut dan menggulir sendiri (`min-h-0 overflow-y-auto`); footer selalu tampak.
+- **Fokus awal login di kolom yang salah** — `autoFocus` tertinggal di kolom *password* (warisan login password-tunggal), sehingga username yang diketik menjadi titik-titik. Fokus kini di kolom username; setelah login gagal, kolom password dikosongkan dan difokuskan ulang agar staf langsung mengetik ulang.
+- **Kegagalan basis data dilaporkan sebagai 400 "Request tidak valid"** (menyesatkan staf & pemantau) → kini **503** "Sistem sedang tidak tersedia" dengan catatan error di log server. Karakter kontrol pada username (mis. `ad\0min`) sebelumnya memicu exception PostgreSQL → dibersihkan lebih dulu.
+
+### 🔒 Security
+- **Anti login CSRF**: `POST/PATCH/DELETE /api/admin/auth` menolak request lintas situs (**403**) berdasar `Sec-Fetch-Site: cross-site` atau `Origin` yang host-nya berbeda (terbukti sebelumnya: `fetch` no-cors `text/plain` dari `https://evil.example` diterima dan cookie diterbitkan). Klien non-browser tanpa header tersebut (curl, skrip QA, CI) tetap dilayani.
+- **Anti enumerasi username lewat timing**: jalur "akun tidak ditemukan" kini menjalankan satu verifikasi scrypt terhadap hash umpan, sehingga durasinya setara dengan "password salah" (sebelumnya ±4 ms vs ±35 ms; kini ±38 ms vs ±38 ms).
+- **Batas masukan**: username ≤ 120 dan password ≤ 512 karakter ditolak tanpa menyentuh basis data.
+- **`Cache-Control: no-store`** pada seluruh `/api/admin/*` (aturan `next.config.ts`) dan eksplisit pada setiap respons `/api/admin/auth` — Next.js tidak menetapkan header cache pada route handler dinamis (terbukti pada build produksi), sehingga respons sesi sebelumnya tanpa arahan cache.
+
+### ⬆️ Changed
+- **Next.js 16.5.2 → 16.5.3** (pinned), `sharp` 0.34 → 0.35.6, `@types/node` 26.6.12, `@types/react` 19.3.4, serta pembaruan dalam rentang semver untuk radix-ui (20 paket), `@sentry/nextjs`, `@tanstack/react-query`, `react-hook-form`, `next-intl`, `zustand`, `tsx`, `bun-types`, `tw-animate-css`, `eslint-config-next`. `allowScripts` disinkronkan (`@swc/core` 1.16.32; entri usang dihapus) karena npm 11 kini menegakkannya.
+- `pg` & `@types/pg` dinyatakan eksplisit sebagai dependensi (sebelumnya hanya dependensi transitif) — skrip smoke dan `prisma.config.ts` memakainya langsung.
+- **Prisma DIPERTAHANKAN di 8.0.0-rc.27 / @prisma/orm-postgres 8.0.0-rc.20** (lihat § Known limitations/STATE): lompatan ke 8.0 stabil adalah rantai migrasi 10 langkah (rc.20 → … → rc.30 → 8.0) dengan skrip pada basis data produksi yang dipakai bersama dua aplikasi — bukan pembaruan rutin; direncanakan sebagai task tersendiri dengan backup & latihan.
+
+### 🧪 QA
+- Smoke E2E baru `scripts/smoke-login.mjs` (`npm run test:login`): **79 PASS / 0 FAIL** — halaman & header keamanan, 6 akun seed, login via email/huruf besar, atribut cookie (HttpOnly · SameSite=Lax · Max-Age 43200 · Secure), 401 identik untuk user tak dikenal & password salah, 12 muatan tepi → 400 (tak pernah 500), 7 uji anti lintas-situs, pemerataan timing, 6 uji token palsu/kedaluwarsa, **perubahan peran & nonaktifasi berlaku seketika pada sesi hidup**, logout, dan throttle (5 gagal → 429 + Retry-After, username lain tak terdampak, sukses mereset hitungan).
+- Regresi pada build produksi: `test:admintools` **113 PASS / 0 FAIL / 0 SKIP** · HRIS 28 PASS · Payroll 47 PASS · editorial & wilayah PASS · `tsc --noEmit` 0 error · `eslint` 0 temuan · `db:verify` OK (hash kontrak tak berubah).
+- E2E browser (Chromium headless): 1440×900 dan 1366×768 — login salah → pesan inline tanpa reload; login benar → dashboard; sesi bertahan setelah reload; **Keluar kini terjangkau dan mengembalikan ke halaman login**; cookie sesi tidak terbaca `document.cookie` (HttpOnly); **console 0 error**. Ponsel 390×844: form login & drawer navigasi rapi tanpa gulir horizontal.
+
+### 📝 Known limitations (dicatat, bukan regresi)
+- Token sesi bersifat stateless: setelah **logout** cookie dihapus dari browser, namun salinan token yang sempat dicuri tetap sah sampai kedaluwarsa (≤ 12 jam) — pencabutan sesi per-perangkat membutuhkan kolom `tokenVersion`/tabel sesi pada `contract.prisma` (perubahan kontrak lintas-repo).
+- Peristiwa login (sukses/gagal) belum ditulis ke `AuditLog` (hanya `lastLoginAt`) — direkomendasikan sebagai penyempurnaan berikutnya.
+
 ## 🗼 [1.6.0] — 2027-01-01 — "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun" (Task 122)
 
 Atas permintaan owner ("maksimalkan websiteku dengan menambahkan fitur-fitur dari AdminLTE v4 & Gentelella"): widget-widget klasik kedua template admin itu diadaptasi ke React + Tailwind **tanpa Bootstrap/jQuery**, diwarnai tema gelap Mission Control. Repo dasar widget: `src/components/admin/widgets.tsx` (Small Box · Callout · Timeline · Stepper) dan logika murni di `src/lib/admin/tools.ts`.

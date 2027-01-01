@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { ShieldCheck, Loader2, KeyRound, User2 } from "lucide-react";
 
 export function AdminLogin() {
   const router = useRouter();
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,6 +35,11 @@ export function AdminLogin() {
       const json = await res.json();
       if (!json.success) {
         setError(json.error || "Login gagal");
+        // Task 123 (v1.6.1): password salah/terkunci → kosongkan kolom password
+        // (tertutup titik-titik, tak bisa diperiksa mata) & fokuskan ulang agar
+        // staf langsung mengetik ulang, bukan mengirim nilai salah yang sama.
+        setPassword("");
+        passwordRef.current?.focus();
         return;
       }
       router.refresh(); // server page kini melihat cookie valid
@@ -79,6 +85,10 @@ export function AdminLogin() {
                 placeholder="username atau email"
                 className="min-h-[44px] border-stone-700 bg-stone-950/80 pl-10 text-stone-100 placeholder:text-stone-600 focus-visible:ring-emerald-500/40"
                 autoComplete="username"
+                // Task 123 (v1.6.1): fokus awal di kolom PERTAMA — sebelumnya
+                // autoFocus tertinggal di kolom password (warisan login
+                // password-tunggal), sehingga username yang diketik jadi titik-titik.
+                autoFocus
                 required
               />
             </div>
@@ -91,12 +101,12 @@ export function AdminLogin() {
               <KeyRound aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
               <Input
                 id="admin-password"
+                ref={passwordRef}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••"
                 className="min-h-[44px] border-stone-700 bg-stone-950/80 pl-10 text-stone-100 placeholder:text-stone-600 focus-visible:ring-emerald-500/40"
-                autoFocus
                 required
               />
             </div>
