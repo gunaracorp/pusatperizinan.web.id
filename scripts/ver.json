@@ -7,10 +7,10 @@
     "url": "https://pusatperizinan.web.id"
   },
   "version": {
-    "current": "1.6.0",
-    "label": "v1.6.0 — Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
-    "releaseName": "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
-    "releasedAt": "2027-01-01",
+    "current": "1.6.1",
+    "label": "v1.6.1 — Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi",
+    "releaseName": "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi",
+    "releasedAt": "2027-01-02",
     "channel": "stable",
     "timezone": "Asia/Jakarta (WIB)",
     "semverValid": true,
@@ -38,21 +38,32 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "releases": {
-    "total": 8,
+    "total": 9,
     "current": {
-      "version": "1.6.0",
-      "date": "2027-01-01",
-      "type": "minor",
-      "name": "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun",
-      "taskId": "122",
+      "version": "1.6.1",
+      "date": "2027-01-02",
+      "type": "patch",
+      "name": "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi",
+      "taskId": "123",
       "highlights": [
-        "Atas permintaan owner (\"maksimalkan websiteku dengan fitur-fitur AdminLTE v4 & Gentelella\"): widget klasik kedua template admin itu diadaptasi ke React + Tailwind TANPA Bootstrap/jQuery, dengan tema gelap Mission Control — Small Box, Callout, Timeline, Stepper, kartu keuangan, kalender, manajemen pengguna, invoice, halaman error.",
-        "Mission Control +4 tab (14 → 18): panel Keuangan & Operasional di overview (6 Small Box + grafik pendapatan 30 hari + 'Perlu Keputusan' + 'Pesanan Berjalan' dgn Stepper yang dihitung server, logika sama dgn portal klien v1.86.0) · tab Kalender (kisi bulanan, 14 hari ke depan, hitungan konsultasi/cuti/kedaluwarsa/gajian) · tab Jejak Audit (saringan lengkap, Linimasa/Tabel, diff, ekspor CSV) · tab Pengguna (OWNER mengelola akun staf); tab Refund kini punya layar — API-nya ada sejak Task 75/78 tetapi pengajuan nasabah belum pernah bisa diputus dari UI.",
-        "Profil Saya (ubah nama & ganti password sendiri, password lama wajib benar) + invoice siap cetak /admin/invoice/[orderNo] (kertas putih, stempel LUNAS/BELUM DIBAYAR jujur, catatan internal staf tersembunyi saat dicetak, PDF 1 halaman) + tombol invoice di setiap baris tabel Pesanan + halaman 404/500/global-error bergaya dashboard.",
-        "Keamanan: anti-terkunci (OWNER tak bisa menonaktifkan/menurunkan peran akun sendiri → 400), password minimal 10 karakter & harus berbeda, sandi tak pernah masuk AuditLog, data rekening/identitas refund tersamar sampai sengaja ditampilkan, data HRIS di Kalender hanya untuk OWNER/ADMIN/MANAGER. Next.js 16.4.1 → 16.5.2 (build lama dihentikan SecurityFatalError). FIX: webhook ke situs publik memakai https://pusatperizinan.com (bukan www — redirect 301 mengubah POST menjadi GET → 405); tombol aksi tabel Pesanan yang tampil kotak putih dgn ikon nyaris tak terlihat kini berlatar gelap. Kontrak skema TIDAK berubah (38 model, byte-identik dgn repo saudara)."
+        "Audit menyeluruh gerbang login atas permintaan owner (\"test login ... pastikan tidak ada bug satupun\"): BUG KRITIS 'sesi beku' — peran & nama tersimpan di token dan hanya isActive yang dicek ulang, sehingga akun yang diturunkan/dinaikkan OWNER masih memakai hak LAMA di sesi berjalan sampai 12 jam; kini identitas & PERAN dibaca dari basis data pada setiap request (perubahan peran berlaku seketika, peran tak dikenal → sesi gugur).",
+        "Pengerasan /api/admin/auth: request mutasi lintas-situs ditolak 403 (login CSRF lewat fetch no-cors text/plain — terbukti diterima sebelumnya), durasi 'user tak dikenal' dipersamakan dgn 'password salah' lewat scrypt umpan (anti enumerasi timing 4 ms vs 35 ms), karakter kontrol dibersihkan, batas masukan 120/512 karakter, kegagalan basis data dilaporkan 503 (bukan 400 'request tidak valid'), seluruh API admin Cache-Control: no-store.",
+        "FIX UI: tombol 'Keluar' di sidebar desktop tidak terjangkau pada viewport < ±1.190 px (sidebar sticky h-screen tanpa gulir → footer terdorong ke y≈1.112) sehingga staf laptop TIDAK BISA LOGOUT; nav kini menggulir sendiri. Fokus awal login pindah ke kolom username (sebelumnya password); kolom password dikosongkan & difokuskan ulang setelah gagal. Dependensi: Next.js 16.5.2 → 16.5.3, sharp 0.35, @types, radix-ui/sentry/react-query dkk dalam rentang semver; allowScripts disinkronkan (npm kini menegakkannya). Prisma DIPERTAHANKAN di 8.0.0-rc (RC → stabil = rantai migrasi 10 langkah dgn skrip di DB produksi — lihat STATE §2). QA: smoke login baru npm run test:login 79 PASS/0 FAIL."
       ]
     },
     "history": [
+      {
+        "version": "1.6.1",
+        "date": "2027-01-02",
+        "type": "patch",
+        "name": "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi",
+        "taskId": "123",
+        "highlights": [
+          "Audit menyeluruh gerbang login atas permintaan owner (\"test login ... pastikan tidak ada bug satupun\"): BUG KRITIS 'sesi beku' — peran & nama tersimpan di token dan hanya isActive yang dicek ulang, sehingga akun yang diturunkan/dinaikkan OWNER masih memakai hak LAMA di sesi berjalan sampai 12 jam; kini identitas & PERAN dibaca dari basis data pada setiap request (perubahan peran berlaku seketika, peran tak dikenal → sesi gugur).",
+          "Pengerasan /api/admin/auth: request mutasi lintas-situs ditolak 403 (login CSRF lewat fetch no-cors text/plain — terbukti diterima sebelumnya), durasi 'user tak dikenal' dipersamakan dgn 'password salah' lewat scrypt umpan (anti enumerasi timing 4 ms vs 35 ms), karakter kontrol dibersihkan, batas masukan 120/512 karakter, kegagalan basis data dilaporkan 503 (bukan 400 'request tidak valid'), seluruh API admin Cache-Control: no-store.",
+          "FIX UI: tombol 'Keluar' di sidebar desktop tidak terjangkau pada viewport < ±1.190 px (sidebar sticky h-screen tanpa gulir → footer terdorong ke y≈1.112) sehingga staf laptop TIDAK BISA LOGOUT; nav kini menggulir sendiri. Fokus awal login pindah ke kolom username (sebelumnya password); kolom password dikosongkan & difokuskan ulang setelah gagal. Dependensi: Next.js 16.5.2 → 16.5.3, sharp 0.35, @types, radix-ui/sentry/react-query dkk dalam rentang semver; allowScripts disinkronkan (npm kini menegakkannya). Prisma DIPERTAHANKAN di 8.0.0-rc (RC → stabil = rantai migrasi 10 langkah dgn skrip di DB produksi — lihat STATE §2). QA: smoke login baru npm run test:login 79 PASS/0 FAIL."
+        ]
+      },
       {
         "version": "1.6.0",
         "date": "2027-01-01",

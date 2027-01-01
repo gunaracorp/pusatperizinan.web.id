@@ -108,6 +108,15 @@ const nextConfig: NextConfig = {
         headers: SECURITY_HEADERS,
       },
       {
+        // Task 123 (v1.6.1): seluruh API dashboard bersifat per-sesi (RBAC) —
+        // dilarang disimpan cache oleh browser/proxy/CDN. Next.js tidak
+        // menetapkan Cache-Control pada route handler dinamis (terbukti di
+        // build produksi: respons /api/admin/* tanpa header cache), sehingga
+        // diatur eksplisit di sini untuk seluruh route admin sekaligus.
+        source: "/api/admin/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
         // PERF-10: aset statis publik (logo, foto kantor, QRIS, font, OG)
         // di-cache 1 tahun immutable — sebelumnya hanya 7 hari, sehingga
         // pengunjung berulang mengunduh ulang ±300KB aset yang tak berubah.

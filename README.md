@@ -11,7 +11,7 @@
 
 <br><br>
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4.1-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.3-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9_strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
@@ -152,7 +152,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 | Scheduler | **TIDAK AKTIF di app ini** — sweep follow-up/recovery = monopoli situs publik (§05) |
 | Deploy | Hostinger Node.js (`.next/standalone/server.js`) + Caddy reverse proxy |
 | CI | GitHub Actions — PostgreSQL 16 service, build + smoke + verifikasi kontrak |
-| Versi | **1.6.0** "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun" — 2027-01-01 (WIB) |
+| Versi | **1.6.1** "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi" — 2027-01-02 (WIB) |
 
 ---
 
@@ -321,11 +321,14 @@ sequenceDiagram
 |---|---|
 | Hash password | `scrypt` node:crypto + salt 16 byte per user → `scrypt$salt$hash` (`admin-auth.ts`) |
 | Token sesi | payload b64url `{expiry, session}` + HMAC-SHA256, cookie `pp_admin_token` httpOnly sameSite=lax, TTL **12 jam** |
-| Re-check live | `verifyToken` membaca `AdminUser.isActive` **setiap request** — akun dinonaktifkan langsung gugur |
+| Re-check live | `verifyToken` membaca `AdminUser.isActive` **setiap request** — akun dinonaktifkan langsung gugur. **v1.6.1: id/email/nama/PERAN juga dibaca dari DB tiap request** — akun yang diturunkan/dinaikkan OWNER kehilangan/mendapat hak **seketika** (sebelumnya hak lama bertahan ≤ 12 jam) |
 | Perbandingan | `crypto.timingSafeEqual` untuk HMAC & password (tahan-timing) |
 | Throttle login | `login-throttle.ts` (v1.1.0) — sliding window per IP+username, 5 gagal/10 menit → kunci 10 menit, HTTP 429 + `Retry-After`, GC bucket anti-bocor memori |
 | Guard role | `hasRole()` + guard server-side **di SELURUH endpoint tulis** (v1.3.0, Task 78) — 17 endpoint / 22 method tulis ber-gate role sesuai NAV; penulisan MO: `OWNER/ADMIN/MANAGER`; penulisan **ERP HRIS** (v1.4.0): `OWNER/ADMIN/MANAGER`; penulisan **ERP Payroll** (v1.5.0): `OWNER/ADMIN/MANAGER`; manajemen akun: `OWNER`; **Keuangan / Kalender-HRIS / Jejak Audit** (v1.6.0): `OWNER/ADMIN/MANAGER`; anti-terkunci: OWNER tak bisa menonaktifkan/menurunkan akun sendiri |
 | Seed otomatis | `ensureAdminUsersSeeded()` idempoten — mengisi 6 akun default bila tabel kosong (dipanggil saat login pertama; bootstrap tanpa terminal) |
+| Anti lintas-situs | **v1.6.1**: `POST/PATCH/DELETE /api/admin/auth` menolak `Sec-Fetch-Site: cross-site` atau `Origin` yang host-nya berbeda → **403** (login CSRF). Klien tanpa header tersebut (curl, CI) tetap dilayani |
+| Anti enumerasi | **v1.6.1**: akun tak ditemukan tetap menjalankan satu scrypt umpan → durasi ≈ password salah; pesan 401 identik; username ≤ 120 & password ≤ 512 karakter; karakter kontrol dibersihkan; DB tidak terjangkau → 503 |
+| Cache API admin | **v1.6.1**: `Cache-Control: no-store` untuk seluruh `/api/admin/*` (aturan `next.config.ts`) — respons sesi tidak disimpan cache browser/proxy |
 | Login | **WAJIB username akun RBAC** sejak v1.3.0 (Task 78) — jalur legacy `{password}` saja (env `ADMIN_PASSWORD` → role ADMIN) **DIHAPUS total** dari server + UI; cookie sesi format lama otomatis gugur |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
 
@@ -533,6 +536,11 @@ Buka `http://localhost:3000` → otomatis `redirect("/admin")`. Halaman login Mi
    ```
 4. **Uji throttle login** (fitur v1.1.0): 5 kali password salah → percobaan ke-6 mendapat `429` + `Retry-After`.
 5. **Ganti semua password default** via `PATCH /api/admin/users` (login OWNER), atau ganti password Anda sendiri lewat **Profil Saya** (v1.6.0).
+6. **Uji otomatis seluruh gerbang login (v1.6.1)** — dengan server berjalan dan `ADMIN_SEED_PASSWORDS` (6 akun) + `ADMIN_SECRET` di `.env`:
+   ```bash
+   SMOKE_BASE=http://127.0.0.1:3000 SMOKE_EXPECT_SECURE=1 npm run test:login   # → 79 PASS / 0 FAIL
+   ```
+   Menguji: 6 akun & atribut cookie, 401 identik, muatan tepi, anti-CSRF, timing, token palsu, **perubahan peran berlaku seketika pada sesi hidup**, logout, throttle. Untuk logout manual: tombol **Keluar** di dasar sidebar (nav sidebar menggulir sendiri bila layar pendek).
 
 ### Langkah 6 — Verifikasi versi & kontrak
 
@@ -833,6 +841,8 @@ Semua tampilan versi WAJIB membaca dari file ini — **dilarang hardcode nomor v
 
 | Versi | Tanggal (WIB) | Nama rilis | Task | Sorotan |
 |---|---|---|---|---|
+| **1.6.1** | 2027-01-02 | 🔐 Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras | 123 | Bug kritis "sesi beku" (peran beku ≤ 12 jam) diperbaiki; Keluar kini terjangkau di laptop; anti login-CSRF, anti enumerasi timing, API admin no-store; Next 16.5.3; smoke `test:login` 79 PASS |
+| 1.6.0 | 2027-01-01 | 🗼 Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun | 122 | Panel keuangan, Kalender, Jejak Audit, Pengguna, Refund UI, Profil Saya, invoice cetak, halaman error |
 | **1.1.0** | 2026-12-13 | 🛡️ Perisai Mission Control — Hardening Keamanan & Sinkronisasi | 76 | 2 fix kritis auth (gate login + 2 endpoint PII), throttle login, scheduler liar dimatikan, config dibersihkan, ver.json + versi 3 sumber disinkronkan, `.env.example` baru |
 | 1.0.0 | 2026-12-13 | 🚀 Mission Control Terpisah — RBAC + Master Operations | 75 | dashboard berdiri sendiri, satu database dgn situs publik, RBAC 6 akun, MO 17 register, webhook lintas-app terbukti E2E |
 
@@ -887,6 +897,7 @@ PostgreSQL 16 service → `npm install` (+contract emit) → `db:init`/`db:sign`
 | `npx tsc --noEmit` | TypeScript strict penuh |
 | `npm run db:verify` (+ `:strict`) | kontrak vs database |
 | `npm run db:smoke` | CRUD lapisan DB end-to-end |
+| `npm run test:login` | gerbang login end-to-end (79 pemeriksaan, v1.6.1) — butuh server berjalan |
 | `npm run test:followup` | antrean follow-up via library |
 | `npm run build` | build produksi standalone |
 | `node scripts/verify-prisma-contract.mjs` | patok hash kontrak bersama |

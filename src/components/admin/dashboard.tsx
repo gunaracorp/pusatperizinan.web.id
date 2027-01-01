@@ -279,8 +279,13 @@ export function AdminDashboard() {
     }
   }
 
+  // Task 123 (v1.6.1): nav diberi min-h-0 + overflow-y-auto — sidebar `h-screen`
+  // memuat 18 tab + Alat Data; tanpa itu nav tak bisa menyusut (min-height:auto
+  // pada flex item) sehingga footer "Keluar" terdorong keluar layar (y≈1112 pada
+  // viewport 900 px) dan staf di LAPTOP TIDAK BISA LOGOUT lewat UI. Kini nav
+  // menggulir sendiri; footer (profil · Keluar · versi) selalu terlihat.
   const navItems = () => (
-    <nav aria-label="Navigasi admin" className="flex-1 space-y-1">
+    <nav aria-label="Navigasi admin" className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
       {NAV.filter((item) => !role || item.roles.includes(role)).map((item) => {
         const Icon = item.icon;
         const active = tab === item.id;

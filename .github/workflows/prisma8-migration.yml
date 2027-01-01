@@ -34,7 +34,9 @@ jobs:
       # password-tunggal dihapus). Seed 6 akun saat tabel kosong memakai
       # password ini agar smoke login sebagai akun "admin" selalu sukses.
       ADMIN_USERNAME: admin
-      ADMIN_SEED_PASSWORDS: '{"admin":"ci-only-not-a-production-secret"}'
+      # Task 123 (v1.6.1): + akun "ceo" agar smoke login bisa menguji perubahan
+      # peran/nonaktifasi oleh OWNER pada sesi yang sedang hidup.
+      ADMIN_SEED_PASSWORDS: '{"admin":"ci-only-not-a-production-secret","ceo":"ci-only-not-a-production-secret"}'
       ADMIN_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
       CRON_SECRET: ci-only-cron-secret-0123456789abcdef0123456789
       PAYMENT_DEMO_MODE: "false"
@@ -90,5 +92,8 @@ jobs:
             exit 1
           fi
           npm run test:followup
+          # Task 123 (v1.6.1): gerbang login end-to-end (79 pemeriksaan) — kredensial 6 akun,
+          # cookie, anti-CSRF, anti-enumerasi timing, token palsu, sesi-ikut-DB, logout, throttle.
+          SMOKE_BASE=http://127.0.0.1:3000 SMOKE_EXPECT_SECURE=1 npm run test:login
           npx tsx scripts/verify-recovery.ts
           npx tsx scripts/verify-wilayah-schema.ts

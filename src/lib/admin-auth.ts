@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { ADMIN_ROLE_LIST } from "@/lib/admin/tools";
 
 // ============================================================
 // PUSATPERIZINAN.WEB.ID — Admin Auth RBAC (Task 75, v1.0.0)
@@ -16,7 +17,7 @@ import { db } from "@/lib/db";
 export const ADMIN_COOKIE = "pp_admin_token";
 const TTL_MS = 12 * 60 * 60 * 1000; // sesi 12 jam
 
-export type AdminRole = "OWNER" | "ADMIN" | "MANAGER" | "EDITOR" | "SEO" | "CATALOG" | "KARYAWAN";
+export type AdminRole = (typeof ADMIN_ROLE_LIST)[number];
 
 export interface AdminSession {
   id: string;
@@ -103,6 +104,17 @@ export async function verifyToken(token: string | undefined | null): Promise<Adm
   try {
     const row = await db.adminUser.findUnique({ where: { id: session?.id } });
     if (!row || row.isActive === false) return null;
+    // Task 123 (v1.6.1) — BUG "sesi beku": token menyimpan peran & nama pada
+    // saat login, dan sebelumnya hanya `isActive` yang dicek ulang. Akibatnya
+    // akun yang diturunkan (mis. ADMIN → KARYAWAN) atau dinaikkan oleh OWNER
+    // MASIH memakai hak lama di sesi berjalan sampai cookie kedaluwarsa
+    // (12 jam). Token kini hanyalah "tiket": identitas (id/email/nama) dan
+    // terutama PERAN selalu dibaca dari basis data pada setiap request, sehingga
+    // perubahan peran berlaku SEKETIKA di semua sesi aktif. Peran di DB yang
+    // tak dikenal (data rusak) → sesi gugur (fail-closed).
+    const liveRole = String(row.role) as AdminRole;
+    if (!(ADMIN_ROLE_LIST as readonly string[]).includes(liveRole)) return null;
+    session = { id: String(row.id), email: String(row.email), name: String(row.name), role: liveRole };
   } catch {
     // DB tidak tersedia — terima sesi token (masa aktif 12 jam tetap berlaku)
   }
@@ -114,6 +126,38 @@ export async function verifyToken(token: string | undefined | null): Promise<Adm
 export function hasRole(session: AdminSession | null, allowed: readonly string[]): boolean {
   if (!session) return false;
   return allowed.includes(session.role);
+}
+
+// ---------- Anti lintas-situs (login CSRF) — Task 123 (v1.6.1) ----------
+
+/**
+ * Deteksi request mutasi yang dikirim dari origin lain (login CSRF: situs
+ * penyerang memaksa browser korban masuk ke akun MILIK penyerang lewat
+ * `fetch(..., {mode:"no-cors"})` berbody `text/plain` — `req.json()` tetap
+ * mem-parsingnya). Cookie sesi `SameSite=Lax` melindungi endpoint lain, tetapi
+ * endpoint login memang tidak butuh cookie, sehingga wajib diperiksa eksplisit.
+ *
+ * Aturan (fail-open HANYA untuk klien non-browser yang tidak mengirim header):
+ *  • `sec-fetch-site: cross-site` → tolak (browser modern selalu mengirim ini
+ *    pada fetch/XHR/form).
+ *  • `origin` ada dan host-nya ≠ host request (`x-forwarded-host` lalu `host`;
+ *    Caddy meneruskan `Host {host}` apa adanya) → tolak. `Origin: null`
+ *    (iframe sandbox / file://) juga ditolak: browser sah selalu mengirim
+ *    origin nyata, klien non-browser tidak mengirim origin sama sekali.
+ *  • Tanpa `sec-fetch-site` dan tanpa `origin` (curl, skrip QA, CI) → layani.
+ */
+export function isCrossSiteRequest(req: { headers: { get(name: string): string | null } }): boolean {
+  if (req.headers.get("sec-fetch-site") === "cross-site") return true;
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  if (origin === "null") return true;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (!host) return false;
+  try {
+    return new URL(origin).host !== host.trim();
+  } catch {
+    return true;
+  }
 }
 
 // ---------- Seed 6 pengguna default ----------

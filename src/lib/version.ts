@@ -22,11 +22,11 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.6.1";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun";
+export const RELEASE_NAME = "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
-export const RELEASE_DATE = "2027-01-01";
+export const RELEASE_DATE = "2027-01-02";
 /** Channel rilis: stable | beta | alpha. */
 export const RELEASE_CHANNEL = "stable" as const;
 
@@ -51,6 +51,18 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.6.1",
+    date: "2027-01-02",
+    type: "patch",
+    name: "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi",
+    taskId: "123",
+    highlights: [
+      "Audit menyeluruh gerbang login atas permintaan owner (\"test login ... pastikan tidak ada bug satupun\"): BUG KRITIS 'sesi beku' — peran & nama tersimpan di token dan hanya isActive yang dicek ulang, sehingga akun yang diturunkan/dinaikkan OWNER masih memakai hak LAMA di sesi berjalan sampai 12 jam; kini identitas & PERAN dibaca dari basis data pada setiap request (perubahan peran berlaku seketika, peran tak dikenal → sesi gugur).",
+      "Pengerasan /api/admin/auth: request mutasi lintas-situs ditolak 403 (login CSRF lewat fetch no-cors text/plain — terbukti diterima sebelumnya), durasi 'user tak dikenal' dipersamakan dgn 'password salah' lewat scrypt umpan (anti enumerasi timing 4 ms vs 35 ms), karakter kontrol dibersihkan, batas masukan 120/512 karakter, kegagalan basis data dilaporkan 503 (bukan 400 'request tidak valid'), seluruh API admin Cache-Control: no-store.",
+      "FIX UI: tombol 'Keluar' di sidebar desktop tidak terjangkau pada viewport < ±1.190 px (sidebar sticky h-screen tanpa gulir → footer terdorong ke y≈1.112) sehingga staf laptop TIDAK BISA LOGOUT; nav kini menggulir sendiri. Fokus awal login pindah ke kolom username (sebelumnya password); kolom password dikosongkan & difokuskan ulang setelah gagal. Dependensi: Next.js 16.5.2 → 16.5.3, sharp 0.35, @types, radix-ui/sentry/react-query dkk dalam rentang semver; allowScripts disinkronkan (npm kini menegakkannya). Prisma DIPERTAHANKAN di 8.0.0-rc (RC → stabil = rantai migrasi 10 langkah dgn skrip di DB produksi — lihat STATE §2). QA: smoke login baru npm run test:login 79 PASS/0 FAIL."
+    ],
+  },
   {
     version: "1.6.0",
     date: "2027-01-01",
