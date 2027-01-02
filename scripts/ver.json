@@ -7,9 +7,9 @@
     "url": "https://pusatperizinan.web.id"
   },
   "version": {
-    "current": "1.7.0",
-    "label": "v1.7.0 — Kunci Bawaan — Password Bootstrap untuk Instalasi Baru",
-    "releaseName": "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru",
+    "current": "1.7.1",
+    "label": "v1.7.1 — Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan",
+    "releaseName": "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan",
     "releasedAt": "2027-01-02",
     "channel": "stable",
     "timezone": "Asia/Jakarta (WIB)",
@@ -20,7 +20,7 @@
     "adminTabs": 18,
     "moRegisters": 17,
     "adminRoles": 7,
-    "apiRoutes": 31,
+    "apiRoutes": 32,
     "prismaModels": 38,
     "indexedUrls": 11898,
     "sitemapSections": 16,
@@ -38,20 +38,32 @@
     "nextRelease": "Unreleased — antrean ROADMAP-99 (lihat ROADMAP-99.md)"
   },
   "releases": {
-    "total": 10,
+    "total": 11,
     "current": {
-      "version": "1.7.0",
+      "version": "1.7.1",
       "date": "2027-01-02",
-      "type": "minor",
-      "name": "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru",
-      "taskId": "124",
+      "type": "patch",
+      "name": "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan",
+      "taskId": "125",
       "highlights": [
-        "MANDAT OWNER (setelah dijelaskan risikonya): password BAWAAN B3rk@h165165 kembali tersimpan di kode sebagai DEFAULT_SEED_PASSWORD — dipakai HANYA saat tabel AdminUser kosong (instalasi baru) dan akun tersebut tidak punya entri di env ADMIN_SEED_PASSWORDS. Akun yang SUDAH ADA di database produksi TIDAK berubah.",
-        "Urutan prioritas: (1) env ADMIN_SEED_PASSWORDS per akun (minimal 8 karakter) → (2) password bawaan. Jalur 'password acak kripto' dari Task 77 digantikan password bawaan; peringatan [ADMIN-SEED] tercetak di log server tanpa mencetak nilai passwordnya.",
-        "Repo ini PUBLIK — password bawaan hukumnya TERKETAHUI: wajib diganti setelah login pertama (OWNER → Pengguna, atau Profil Saya); produksi dianjurkan menetapkan ADMIN_SEED_PASSWORDS agar password bawaan tidak pernah terpakai. QA: instalasi baru diverifikasi end-to-end (6 akun login dengan password bawaan; akun dengan env memakai nilai env)."
+        "Latar: pemilik tidak bisa login di situs produksi (masih menjalankan v1.3.1 di Vercel) dan hanya melihat 'Request tidak valid' — pesan generik yang menyembunyikan kegagalan server (basis data tidak terjangkau / ADMIN_SECRET belum diisi).",
+        "POST /api/admin/auth kini menjelaskan sebab: basis data → 503 dgn kode DB_NOT_CONFIGURED / DB_SCHEMA_MISSING / DB_UNREACHABLE; ADMIN_SECRET tidak valid → 500 ADMIN_SECRET_INVALID; body tidak terbaca → 400 BODY_UNREADABLE. Nilai rahasia tidak pernah dikembalikan.",
+        "API baru GET /api/health (publik, no-store): status basis data & ADMIN_SECRET dalam kata status + hint perbaikan + versi — satu alamat untuk mendiagnosis deployment tanpa membuka log. QA: ketiga mode kegagalan disimulasikan lokal (DB dihentikan, schema kosong, secret pendek)."
       ]
     },
     "history": [
+      {
+        "version": "1.7.1",
+        "date": "2027-01-02",
+        "type": "patch",
+        "name": "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan",
+        "taskId": "125",
+        "highlights": [
+          "Latar: pemilik tidak bisa login di situs produksi (masih menjalankan v1.3.1 di Vercel) dan hanya melihat 'Request tidak valid' — pesan generik yang menyembunyikan kegagalan server (basis data tidak terjangkau / ADMIN_SECRET belum diisi).",
+          "POST /api/admin/auth kini menjelaskan sebab: basis data → 503 dgn kode DB_NOT_CONFIGURED / DB_SCHEMA_MISSING / DB_UNREACHABLE; ADMIN_SECRET tidak valid → 500 ADMIN_SECRET_INVALID; body tidak terbaca → 400 BODY_UNREADABLE. Nilai rahasia tidak pernah dikembalikan.",
+          "API baru GET /api/health (publik, no-store): status basis data & ADMIN_SECRET dalam kata status + hint perbaikan + versi — satu alamat untuk mendiagnosis deployment tanpa membuka log. QA: ketiga mode kegagalan disimulasikan lokal (DB dihentikan, schema kosong, secret pendek)."
+        ]
+      },
       {
         "version": "1.7.0",
         "date": "2027-01-02",

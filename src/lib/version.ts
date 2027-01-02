@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.7.1";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru";
+export const RELEASE_NAME = "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2027-01-02";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,18 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.7.1",
+    date: "2027-01-02",
+    type: "patch",
+    name: "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan",
+    taskId: "125",
+    highlights: [
+      "Latar: pemilik tidak bisa login di situs produksi (masih menjalankan v1.3.1 di Vercel) dan hanya melihat 'Request tidak valid' — pesan generik yang menyembunyikan kegagalan server (basis data tidak terjangkau / ADMIN_SECRET belum diisi).",
+      "POST /api/admin/auth kini menjelaskan sebab: basis data → 503 dgn kode DB_NOT_CONFIGURED / DB_SCHEMA_MISSING / DB_UNREACHABLE; ADMIN_SECRET tidak valid → 500 ADMIN_SECRET_INVALID; body tidak terbaca → 400 BODY_UNREADABLE. Nilai rahasia tidak pernah dikembalikan.",
+      "API baru GET /api/health (publik, no-store): status basis data & ADMIN_SECRET dalam kata status + hint perbaikan + versi — satu alamat untuk mendiagnosis deployment tanpa membuka log. QA: ketiga mode kegagalan disimulasikan lokal (DB dihentikan, schema kosong, secret pendek)."
+    ],
+  },
   {
     version: "1.7.0",
     date: "2027-01-02",
@@ -189,7 +201,7 @@ export const PLATFORM_STATS = {
   adminTabs: 18,
   moRegisters: 17,
   adminRoles: 7,
-  apiRoutes: 31,
+  apiRoutes: 32,
   prismaModels: 38,
   // Statistik platform bersama yang dirujuk komponen warisan landing
   // (tidak dirender di dashboard, tetap dirawat agar build sehat dan

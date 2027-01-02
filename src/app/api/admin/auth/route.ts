@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import {
   ADMIN_COOKIE, createToken, verifyToken,
-  ensureAdminUsersSeeded, hashPassword, verifyPassword, isCrossSiteRequest, type AdminSession,
+  ensureAdminUsersSeeded, hashPassword, verifyPassword, isCrossSiteRequest,
+  dbFailureKind, dbFailureInfo, type AdminSession,
 } from "@/lib/admin-auth";
 import { parseOwnAccount } from "@/lib/admin/tools";
 import { writeAudit } from "@/lib/content-cms";
@@ -58,8 +59,17 @@ export async function POST(req: NextRequest) {
   let body: unknown;
   try {
     body = await req.json();
-  } catch {
-    return sessionJson({ success: false, error: "Request tidak valid" }, 400);
+  } catch (e) {
+    // Task 125 (v1.7.1): body tidak terbaca (kosong / bukan JSON — mis. dipotong
+    // proxy/redirect). Pesan lama "Request tidak valid" tidak memberi petunjuk apa pun.
+    console.warn("[admin-auth] login: body tidak terbaca", e instanceof Error ? e.message : e, {
+      contentType: req.headers.get("content-type"),
+      contentLength: req.headers.get("content-length"),
+    });
+    return sessionJson(
+      { success: false, code: "BODY_UNREADABLE", error: "Data login tidak terbaca oleh server. Muat ulang halaman lalu coba lagi." },
+      400
+    );
   }
   const input = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
   // Karakter kontrol (termasuk NUL — ditolak PostgreSQL dengan exception)
@@ -106,10 +116,12 @@ export async function POST(req: NextRequest) {
     await ensureAdminUsersSeeded();
     user = await db.adminUser.findUnique({ where: { email } });
   } catch (e) {
-    // Basis data tidak terjangkau: jangan disamarkan sebagai "request tidak
-    // valid" (400) — laporkan 503 agar staf & pemantau tahu ini gangguan sistem.
-    console.error("[admin-auth] login gagal: basis data tidak terjangkau", e instanceof Error ? e.message : e);
-    return sessionJson({ success: false, error: "Sistem sedang tidak tersedia. Coba lagi sebentar." }, 503);
+    // Basis data gagal: jangan disamarkan sebagai "request tidak valid" (400).
+    // Task 125 (v1.7.1): sebab dikelaskan (belum dikonfigurasi / tabel belum
+    // dibuat / tidak terjangkau) agar pemilik tahu apa yang diperbaiki di server.
+    const info = dbFailureInfo(dbFailureKind(e));
+    console.error(`[admin-auth] login gagal: ${info.code}`, e instanceof Error ? e.message : e);
+    return sessionJson({ success: false, code: info.code, error: info.error }, 503);
   }
 
   // Selalu jalankan tepat SATU verifikasi scrypt, baik akun ditemukan maupun
@@ -136,7 +148,19 @@ export async function POST(req: NextRequest) {
   }
 
   loginThrottleSuccess(req, username); // Task 76: login sukses → reset riwayat
-  const { token, maxAge } = createToken(session);
+  let token: string;
+  let maxAge: number;
+  try {
+    ({ token, maxAge } = createToken(session));
+  } catch (e) {
+    // ADMIN_SECRET kosong / < 32 karakter di produksi: sebelumnya exception ini
+    // kabur ke handler 500 tanpa penjelasan. Beri pesan yang bisa ditindaklanjuti.
+    console.error("[admin-auth] login gagal: ADMIN_SECRET tidak valid", e instanceof Error ? e.message : e);
+    return sessionJson(
+      { success: false, code: "ADMIN_SECRET_INVALID", error: "Konfigurasi server belum lengkap (ADMIN_SECRET). Hubungi administrator." },
+      500
+    );
+  }
   const res = sessionJson({ success: true, data: { authed: true, name: session.name, role: session.role } });
   res.cookies.set(ADMIN_COOKIE, token, { ...COOKIE_OPTS, maxAge });
   return res;

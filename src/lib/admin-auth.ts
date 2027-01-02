@@ -30,6 +30,56 @@ function secret(): string {
   return process.env.ADMIN_SECRET || (process.env.NODE_ENV === "production" ? "" : "pusatperizinan-web-id-secret");
 }
 
+/** Status konfigurasi ADMIN_SECRET untuk pemeriksaan kesehatan (Task 125):
+ *  produksi wajib ≥ 32 karakter; tanpa itu createToken() melempar dan login
+ *  gagal. Nilai secret itu sendiri TIDAK pernah dikembalikan. */
+export function adminSecretStatus(): "ok" | "missing" | "too_short" {
+  if (process.env.NODE_ENV !== "production") return "ok";
+  const key = process.env.ADMIN_SECRET ?? "";
+  if (!key) return "missing";
+  return key.length < 32 ? "too_short" : "ok";
+}
+
+export type DbFailureKind = "not_configured" | "schema_missing" | "unreachable";
+
+/** Klasifikasi kegagalan kueri basis data (Task 125, v1.7.1) — dipakai pesan
+ *  login 503 dan /api/health agar pemilik tahu APA yang harus diperbaiki di
+ *  server (bukan lagi "Request tidak valid" yang menyembunyikan sebabnya):
+ *  • not_configured — env DATABASE_URL kosong
+ *  • schema_missing  — database terjangkau tetapi tabel belum dibuat
+ *                      (npm run db:init belum dijalankan pada database itu)
+ *  • unreachable     — koneksi ditolak/timeout (host, kredensial, firewall) */
+export function dbFailureKind(e: unknown): DbFailureKind {
+  const m = e instanceof Error ? e.message : String(e ?? "");
+  if (/DATABASE_URL belum diisi/i.test(m)) return "not_configured";
+  if (/does not exist|undefined_table|42P01|has no field|Unknown field/i.test(m)) return "schema_missing";
+  return "unreachable";
+}
+
+/** Pesan Indonesia singkat + kode mesin untuk respons 503 login & health. */
+export function dbFailureInfo(kind: DbFailureKind): { code: string; error: string; hint: string } {
+  switch (kind) {
+    case "not_configured":
+      return {
+        code: "DB_NOT_CONFIGURED",
+        error: "Sistem belum dikonfigurasi: basis data belum diatur di server. Hubungi administrator.",
+        hint: "Isi DATABASE_URL di environment server (Vercel → Project → Settings → Environment Variables).",
+      };
+    case "schema_missing":
+      return {
+        code: "DB_SCHEMA_MISSING",
+        error: "Sistem belum siap: struktur tabel belum dibuat di basis data. Hubungi administrator.",
+        hint: "Jalankan `npm run db:init` lalu `npm run db:sign` terhadap database yang sama (lihat README §12).",
+      };
+    default:
+      return {
+        code: "DB_UNREACHABLE",
+        error: "Sistem sedang tidak tersedia: basis data tidak terjangkau. Hubungi administrator.",
+        hint: "Periksa host, port, user, password DATABASE_URL dan izin akses IP server aplikasi ke basis data.",
+      };
+  }
+}
+
 // ---------- Password hashing (scrypt node:crypto, tanpa dependency) ----------
 
 export function hashPassword(plain: string): string {
