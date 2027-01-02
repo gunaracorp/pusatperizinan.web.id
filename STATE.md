@@ -8,13 +8,21 @@
 | Peran | Dashboard admin terpisah untuk PusatPerizinan.com (mandat Task 75) |
 | Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma **35 model**) |
 | Stack | Next.js 16.5.3 · React 19 · Prisma ORM 8 RC (8.0.0-rc.27 / orm-postgres rc.20 — lihat §2) · standalone build (Hostinger Node.js) |
-| Versi | v1.7.0 "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru" |
+| Versi | v1.7.1 "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan" |
 | Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama; **password BAWAAN instalasi baru `B3rk@h165165` ada di kode (v1.7.0, mandat owner; env ADMIN_SEED_PASSWORDS menimpa per akun; wajib diganti setelah login pertama)**; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side; **sejak v1.6.1 peran/nama sesi dibaca dari DB tiap request** (perubahan peran berlaku seketika), request lintas situs ditolak 403, timing anti-enumerasi, API admin `no-store` |
 | Modul | 12 tab dashboard (per role) + Master Operations 17 register (MoEntry) + CMS Layanan + Konten & SEO |
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status Saat Ini (2027-01-02 — Task 124, v1.7.0 · Kunci Bawaan)
+## 2. Status Saat Ini (2027-01-02 — Task 125, v1.7.1 · Petunjuk Jelas)
+
+- ✅ **v1.7.1 "Petunjuk Jelas" (Task 125)** — laporan owner "Request tidak valid" saat login di produksi. DIAGNOSIS: **produksi (Vercel) masih menjalankan v1.3.1 (2026-12-14)** — bukan main; pada kode lama setiap exception login menjadi "Request tidak valid". Perbaikan sesi ini (v1.6.1–v1.7.0) belum terpasang di sana.
+- ✅ Kode: login menjelaskan sebab (503 DB_NOT_CONFIGURED/DB_SCHEMA_MISSING/DB_UNREACHABLE · 500 ADMIN_SECRET_INVALID · 400 BODY_UNREADABLE) + API baru **GET /api/health** (publik, no-store, tanpa rahasia) → status basis data & ADMIN_SECRET + hint perbaikan.
+- ✅ QA: 3 mode kegagalan disimulasikan lokal (PG dihentikan; secret kosong di produksi; normal) · test:login PASS/0 FAIL · admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+- 📌 **TINDAKAN OWNER (di luar jangkauan sandbox — tidak ada akses Vercel):** (1) deploy ulang project Vercel dari `main` terbaru (produksi masih v1.3.1); (2) buka `https://pusatperizinan.web.id/api/health` → baca `checks` & `hints`; (3) pastikan Environment Variables Vercel memuat `DATABASE_URL` yang **terjangkau dari Vercel** (database embedded di VPS Hostinger TIDAK terjangkau dari luar — perlu Postgres terkelola; lihat docs/PRISMA-POSTGRES-GRATIS.md) dan `ADMIN_SECRET` ≥ 32 karakter; (4) pada database itu jalankan `npm run db:init` + `db:sign`; (5) login: bila tabel akun masih kosong → user id ceo/admin/… + password bawaan `B3rk@h165165`; bila akun sudah ada → password lama atau reset lewat OWNER.
+- 📌 Vercel Security Checkpoint aktif di web.id (menolak klien non-browser) — wajar untuk dashboard; pastikan TIDAK diterapkan ke situs publik .com (SEO).
+
+## 2b. Status Arsip (2027-01-02 — Task 124, v1.7.0 · Kunci Bawaan) — diarsipkan Task 125
 
 - ✅ **v1.7.0 "Kunci Bawaan" (Task 124)** — mandat owner setelah risiko dijelaskan: `DEFAULT_SEED_PASSWORD = "B3rk@h165165"` di `src/lib/admin-auth.ts`. Dipakai HANYA saat tabel AdminUser kosong dan akun tidak punya entri env `ADMIN_SEED_PASSWORDS` (env menimpa per akun). Akun yang sudah ada di database TIDAK berubah (terverifikasi 401 utk password bawaan pada akun lama). Peringatan `[ADMIN-SEED]` tercetak tanpa nilai password.
 - ⚠️ **Repo publik → password bawaan = TERKETAHUI.** Wajib diganti setelah login pertama (OWNER → Pengguna / Profil Saya); di produksi tetap disarankan `ADMIN_SEED_PASSWORDS`. Riwayat aturan: v1.0 ada 6 password default → v1.2.0 dihapus (audit I-01) → v1.7.0 password bawaan tunggal dikembalikan atas mandat owner.

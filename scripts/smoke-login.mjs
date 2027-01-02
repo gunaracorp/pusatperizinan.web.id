@@ -109,6 +109,13 @@ async function main() {
     ok((anonApi.headers.get("cache-control") ?? "").includes("no-store"), "API admin Cache-Control no-store (aturan global /api/admin/*)");
     const ver = await api("/api/version");
     ok(!(ver.headers.get("cache-control") ?? "").includes("no-store"), "/api/version tidak terpengaruh aturan no-store admin");
+    // Task 125 (v1.7.1): pemeriksaan kesehatan untuk pemilik — satu alamat untuk
+    // tahu mengapa login bisa gagal di sebuah deployment (tanpa rahasia).
+    const health = await api("/api/health");
+    ok(health.status === 200 && health.json?.success === true && health.json?.data?.ok === true, "/api/health → ok true (database & ADMIN_SECRET siap)", `status ${health.status} ${JSON.stringify(health.json?.data)}`);
+    ok(health.json?.data?.checks?.database === "ok" && health.json?.data?.checks?.adminSecret === "ok", "/api/health checks.database & checks.adminSecret = ok");
+    ok((health.headers.get("cache-control") ?? "").includes("no-store") && ![SECRET, ...Object.values(SEED)].filter(Boolean).some((v) => JSON.stringify(health.json).includes(v)), "/api/health no-store & tidak memuat nilai rahasia (ADMIN_SECRET / password akun)");
+    ok(health.json?.data?.version === ver.json?.version?.current, "/api/health menyebut versi yang sama dgn /api/version");
 
     // ---------- 1. Kredensial ----------
     console.log("\n— Kredensial");

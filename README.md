@@ -355,13 +355,14 @@ Kedua aplikasi membaca satu database. Jika dashboard ikut menyapu tabel `FollowU
 
 ---
 
-## 06. Peta API — 31 Route
+## 06. Peta API — 32 Route
 
 Semua di `src/app/api/**` (route handler). Guard auth = `verifyToken` cookie + filter role; **kecuali** `/api/version` (publik, force-static) dan `/api/admin/auth` (endpoint login itu sendiri).
 
 | Endpoint | Metode | Guard | Fungsi |
 |---|---|---|---|
 | `/api/version` | GET | publik | metadata versi + riwayat rilis (mirror `version.ts`, force-static, cache 300s) |
+| `/api/health` | GET | publik | pemeriksaan kesehatan untuk pemilik: status basis data & ADMIN_SECRET (kata status + hint, tanpa rahasia) — v1.7.1 |
 | `/api/admin/auth` | POST / GET / PATCH / DELETE | publik + throttle | login (seed otomatis) · info sesi · ubah nama/password akun sendiri (PATCH, v1.6.0) · logout |
 | `/api/admin/users` | GET / POST / PATCH | OWNER (GET: OWNER+ADMIN) | daftar akun · tambah akun (POST) · ubah peran · aktif/nonaktif + ganti password |
 | `/api/admin/finance` | GET | OWNER/ADMIN/MANAGER | panel keuangan: kpis, deret 30 hari, pesanan berjalan, antrean keputusan (v1.6.0) |
@@ -920,6 +921,8 @@ PostgreSQL 16 service → `npm install` (+contract emit) → `db:init`/`db:sign`
 
 | Gejala | Penyebab paling mungkin | Obat |
 |---|---|---|
+| Login → **"Request tidak valid"** | versi lama (≤ v1.6.0): pesan generik untuk kegagalan server — paling sering basis data tidak terjangkau dari server aplikasi (mis. dashboard di Vercel, database hanya di VPS) atau `ADMIN_SECRET` belum diisi | **deploy ulang ke ≥ v1.7.1** (pesan akan menyebut sebabnya), lalu buka **`/api/health`** → baca `checks.database` / `checks.adminSecret` dan ikuti `hints` |
+| Ingin tahu mengapa login gagal tanpa buka log | — | buka `https://<domain>/api/health` — `ok:true` artinya database & `ADMIN_SECRET` siap; bila tidak, `hints` berisi langkah perbaikannya (v1.7.1). Catatan: pada deploy standalone, file `.env` di folder aplikasi **menimpa** environment platform (`src/prisma/db.ts` memuatnya dgn `override: true`) — pastikan nilainya benar |
 | Login selalu gagal & halaman "reload" terus | (lama) gate `verifyToken` tanpa await | sudah di-fix v1.1.0 — tarik versi terbaru; cek cookie `pp_admin_token` ada |
 | `POST /api/admin/auth` → 429 | throttle login (5 gagal/10 menit) | tunggu 10 menit atau restart proses (state in-memory) |
 | `ADMIN_SECRET wajib diatur...` saat login | env kosong di produksi | set `ADMIN_SECRET` ≥ 32 karakter, restart |

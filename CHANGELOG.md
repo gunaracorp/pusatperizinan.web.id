@@ -1,3 +1,17 @@
+## 🩺 [1.7.1] — 2027-01-02 — "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan" (Task 125)
+
+Atas laporan owner: *"Request tidak valid — aku login di pusatperizinan.web.id tapi ini yang keluar, fix dulu ini biar bisa login."* Pemeriksaan situs langsung: `/api/version` produksi melaporkan **1.3.1 (2026-12-14)** di Vercel — perbaikan login v1.6.1 dan password bawaan v1.7.0 **belum terpasang** di sana. Pada versi lama itu "Request tidak valid" adalah pesan generik untuk setiap exception di handler login (basis data tidak terjangkau / tabel belum dibuat / `ADMIN_SECRET` tidak valid), sehingga pemilik tidak mendapat petunjuk apa pun.
+
+### 🔧 Changed
+- **`POST /api/admin/auth` menjelaskan sebab kegagalan server** (menggantikan pesan generik): basis data → **503** dengan `code` `DB_NOT_CONFIGURED` · `DB_SCHEMA_MISSING` · `DB_UNREACHABLE`; `ADMIN_SECRET` kosong/< 32 karakter di produksi → **500** `ADMIN_SECRET_INVALID` (sebelumnya exception kabur tanpa penjelasan); body tidak terbaca → **400** `BODY_UNREADABLE` "Data login tidak terbaca oleh server. Muat ulang halaman…". Nilai rahasia tidak pernah dikembalikan; detail tetap di log server.
+
+### ✨ Added
+- **`GET /api/health`** — publik, `no-store`, HTTP 200: `{ ok, version, checks: { database, adminSecret }, hints }` dalam kata status (`ok` · `not_configured` · `schema_missing` · `unreachable` · `missing` · `too_short`) + langkah perbaikan. Satu alamat untuk mendiagnosis deployment baru (Vercel/VPS) tanpa membuka log. Tidak memuat rahasia apa pun.
+
+### 🧪 QA
+- Kodefikasi kegagalan disimulasikan lokal pada build produksi: (1) PostgreSQL dihentikan → login **503 DB_UNREACHABLE**, health `database: "unreachable"`; (2) `NODE_ENV=production` tanpa `ADMIN_SECRET` → login dgn password benar **500 ADMIN_SECRET_INVALID**, health `adminSecret: "missing"`; (3) kondisi normal → health `ok: true`, login 200.
+- Regresi: `test:login` (+4 pemeriksaan health) PASS/0 FAIL · `test:admintools` 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+
 ## 🔑 [1.7.0] — 2027-01-02 — "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru" (Task 124)
 
 Atas mandat owner ("kerjakan") setelah risikonya dijelaskan: password bawaan untuk instalasi baru kembali tersimpan di kode. Ini **membalik sebagian** keputusan Task 77 (v1.2.0) yang menghapus password default dari repo — dicatat apa adanya di bawah.

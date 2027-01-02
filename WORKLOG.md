@@ -192,3 +192,20 @@ Work Log:
 
 Stage Summary:
 - v1.7.0 "Kunci Bawaan" — instalasi baru bisa masuk dengan user id ceo/admin/manager/editor/seo/karyawan dan password B3rk@h165165; env ADMIN_SEED_PASSWORDS tetap menimpa per akun; akun yang sudah ada tidak berubah. Karena repo publik, password bawaan wajib diganti setelah login pertama. Token GitHub owner yang ditempel di chat WAJIB di-revoke.
+
+---
+Task ID: 125
+Agent: Z.ai Code (main agent; mandat owner: "Request tidak valid aku login di pusatperizinan.web.id tapi ini yang keluar kenapa ya fix dulu ini biar bisa login aku")
+Task: membuat kegagalan login bisa dipahami & diperbaiki pemilik — rilis v1.7.1 "Petunjuk Jelas".
+
+Work Log:
+- DIAGNOSIS (tanpa kredensial, hanya permintaan baca): situs langsung dilayani Vercel dgn Security Checkpoint (curl/browser otomatis sempat ditolak 403); GET /api/version produksi → 1.3.1 (2026-12-14), 30 model, 24 API route → deployment LAMA, bukan main (v1.7.0). Pada kode ≤ v1.6.0 seluruh exception di POST /api/admin/auth → 400 "Request tidak valid" (DB tidak terjangkau/tabel belum ada, ADMIN_SECRET tidak valid, body rusak) — itulah yang dilihat owner. Kesimpulan: bukan regresi dari rilis sesi ini (belum terpasang), melainkan kegagalan konfigurasi server yang disembunyikan pesan generik; perbaikan perlu (a) kode yang menjelaskan sebab, (b) deploy ulang, (c) koreksi environment di Vercel oleh owner.
+- src/lib/admin-auth.ts: + adminSecretStatus() ("ok"|"missing"|"too_short"), + dbFailureKind(e) ("not_configured"|"schema_missing"|"unreachable"), + dbFailureInfo(kind) → {code, error, hint}.
+- src/app/api/admin/auth/route.ts: body tak terbaca → 400 BODY_UNREADABLE (log content-type/length); DB gagal → 503 dgn kode terklasifikasi; createToken gagal (ADMIN_SECRET) → 500 ADMIN_SECRET_INVALID (sebelumnya exception kabur ke 500 tanpa pesan).
+- src/app/api/health/route.ts BARU: GET publik, force-dynamic, no-store → { ok, version, checks:{database, adminSecret}, hints }. Tanpa rahasia. README §06 → 32 route; tabel troubleshooting +2 baris ("Request tidak valid", "/api/health").
+- scripts/smoke-login.mjs: +4 pemeriksaan health (200, no-store, ok:true dgn kedua check "ok").
+- QA disimulasi: PG dihentikan → login 503 DB_UNREACHABLE + health unreachable; NODE_ENV=production tanpa ADMIN_SECRET → login 500 ADMIN_SECRET_INVALID + health adminSecret "missing"; normal → ok:true, login 200. Regresi: test:login PASS/0 FAIL · admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+- VERSIONING 8 titik v1.7.1 (PATCH): version.ts (+apiRoutes 32) · package.json + lockfile · ver.json (11 rilis) · /api/version · CHANGELOG · WORKLOG · STATE · README.
+
+Stage Summary:
+- v1.7.1 "Petunjuk Jelas" — login yang gagal kini menyebut sebabnya (database belum dikonfigurasi / tabel belum dibuat / tidak terjangkau / ADMIN_SECRET tidak valid), dan /api/health memeriksa keduanya dalam satu alamat. Untuk pemilik: deploy ulang main terbaru di Vercel, buka /api/health, ikuti hints; password bawaan B3rk@h165165 hanya berlaku bila tabel akun masih kosong.
