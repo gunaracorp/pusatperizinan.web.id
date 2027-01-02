@@ -7,14 +7,19 @@ import { AlertOctagon, RefreshCw } from "lucide-react";
 // Cadangan terakhir bila root layout sendiri gagal dirender.
 // WAJIB membawa <html> dan <body> sendiri + memuat globals.css.
 // Tidak memakai komponen UI apa pun (asumsi: modul lain ikut gagal).
+// Task 126 (v1.8.0): latar brand memakai <img> polos (bukan next/image) agar
+// tetap tampil walau optimizer gambar ikut gagal.
 // ============================================================
 
 export default function AdminGlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="id">
       <body className="min-h-screen bg-stone-950 text-stone-100 antialiased">
-        <main className="flex min-h-screen items-center justify-center p-6">
-          <section role="alert" aria-live="assertive" className="w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/60 p-8 text-center shadow-xl">
+        <main className="relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+          <img src="/brand/kantor-fasad.webp" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-stone-950/50" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-stone-950/30 via-stone-950/40 to-stone-950/90" />
+          <section role="alert" aria-live="assertive" className="relative w-full max-w-md rounded-2xl border border-stone-800 bg-stone-900/85 p-8 text-center shadow-xl backdrop-blur">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-300" aria-hidden>
               <AlertOctagon className="h-7 w-7" />
             </div>

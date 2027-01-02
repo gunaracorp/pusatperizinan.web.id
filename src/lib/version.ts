@@ -22,9 +22,9 @@ export const APP_TAGLINE =
   "Mission Control PusatPerizinan.com — satu database, dua aplikasi";
 
 /** Versi berjalan — tanpa prefiks "v" (SemVer murni). */
-export const APP_VERSION = "1.7.1";
+export const APP_VERSION = "1.8.0";
 /** Nama rilis berjalan. */
-export const RELEASE_NAME = "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan";
+export const RELEASE_NAME = "Wajah Baru — Branding PusatPerizinan.com di Login & Halaman Error";
 /** Tanggal rilis berjalan (WIB — Asia/Jakarta). */
 export const RELEASE_DATE = "2027-01-02";
 /** Channel rilis: stable | beta | alpha. */
@@ -51,6 +51,18 @@ export interface ReleaseEntry {
  * Sumber: CHANGELOG.md (1:1 dengan WORKLOG.md).
  */
 export const RELEASES: ReleaseEntry[] = [
+  {
+    version: "1.8.0",
+    date: "2027-01-02",
+    type: "minor",
+    name: "Wajah Baru — Branding PusatPerizinan.com di Login & Halaman Error",
+    taskId: "126",
+    highlights: [
+      "MANDAT OWNER (”tolong brandingkan pasang gambar diatas … gambar resepsionis untuk di pasang login, gambar kedua terserah”): halaman login berformat dua panel — foto lobi/resepsionis PusatPerizinan.com sebagai panel kiri di layar lebar (baner atas di ponsel) dengan blok brand (logo, PUSATPERIZINAN.COM · Licensing Consultancy Services · PT. Top Konsultan Internasional — Since 2009) dan tirai gelap agar teks terbaca; formulir di panel kanan.",
+      "Foto kedua (fasad kantor dengan papan nama) menjadi latar berbranding halaman 404, 500, dan global-error (global-error memakai <img> polos agar tetap tampil tanpa optimizer).",
+      "Aset: public/brand/resepsionis.webp (5000×3333 JPG 893 KB → 2000×1333 WebP 152 KB) dan public/brand/kantor-fasad.webp (2000×1333 JPG 534 KB → 1800×1200 WebP 201 KB), dioptimasi dengan sharp; gambar dimuat lewat next/image responsif (sizes) — satu unduhan per perangkat. Seluruh perilaku login v1.6.1 tetap (fokus di username, password dikosongkan setelah gagal)."
+    ],
+  },
   {
     version: "1.7.1",
     date: "2027-01-02",
