@@ -99,9 +99,9 @@ npm run dev          # → http://localhost:3000 (otomatis redirect ke /admin)
 
 # 6. Login Mission Control
 #    Buka http://localhost:3000/admin — akun di-bootstrap saat login pertama:
-#    • Rekomendasi: set ADMIN_SEED_PASSWORDS di .env (JSON per akun, lihat §05)
-#    • Tanpa env: password acak dicetak SEKALI ke log server penanda [ADMIN-SEED]
-#    (v1.2.0 — tidak ada lagi password default di repo; lihat §05)
+#    • Tanpa env: 6 akun memakai password BAWAAN (lihat §05) — WAJIB diganti setelah login pertama
+#    • Rekomendasi (produksi): set ADMIN_SEED_PASSWORDS di .env agar password bawaan tidak pernah terpakai
+#    (v1.7.0 — password bawaan ada di kode atas mandat owner; repo publik → ganti setelah login pertama; lihat §05)
 ```
 
 > ⚠️ **Wajib setelah login pertama:** simpan password bootstrap, lalu ganti semua password via menu Pengguna (hanya OWNER) — panduan ada di [§05](#05-keamanan-rbac-dan-token-sesi). Sejak v1.2.0 tidak ada password yang ter-commit di source code.
@@ -152,7 +152,7 @@ Filosofinya: **"pisah tapi nyambung"**. Keduanya membaca dan menulis **satu data
 | Scheduler | **TIDAK AKTIF di app ini** — sweep follow-up/recovery = monopoli situs publik (§05) |
 | Deploy | Hostinger Node.js (`.next/standalone/server.js`) + Caddy reverse proxy |
 | CI | GitHub Actions — PostgreSQL 16 service, build + smoke + verifikasi kontrak |
-| Versi | **1.6.1** "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi" — 2027-01-02 (WIB) |
+| Versi | **1.7.0** "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru" — 2027-01-02 (WIB) |
 
 ---
 
@@ -332,7 +332,7 @@ sequenceDiagram
 | Login | **WAJIB username akun RBAC** sejak v1.3.0 (Task 78) — jalur legacy `{password}` saja (env `ADMIN_PASSWORD` → role ADMIN) **DIHAPUS total** dari server + UI; cookie sesi format lama otomatis gugur |
 | Noindex | `/admin` + seluruh API admin dijaga dari indeks (`robots.txt` situs publik juga menolak `/admin`) |
 
-### 6 akun default — TANPA password di repo (v1.2.0, Task 77/P5)
+### 6 akun default — password BAWAAN untuk instalasi baru (v1.7.0, Task 124)
 
 | Username | Email | Role |
 |---|---|---|
@@ -343,11 +343,11 @@ sequenceDiagram
 | `seo` | seo@pusatperizinan.web.id | `SEO` |
 | `karyawan` | karyawan@pusatperizinan.web.id | `KARYAWAN` |
 
-> ✅ Sejak v1.2.0 (temuan audit I-01): **tidak ada lagi password yang ter-commit** di kode maupun README. Cara bootstrap akun baru (tabel `AdminUser` kosong):
-> 1. **Rekomendasi** — set env `ADMIN_SEED_PASSWORDS` berisi JSON per akun: `{"ceo":"KataSandiKuat1!","admin":"KataSandiKuat2!","manager":"…","editor":"…","seo":"…","karyawan":"…"}` (minimal 8 karakter per akun), lalu buka `/admin` → seed berjalan otomatis dengan password itu.
-> 2. Tanpa env — sistem membuat password **acak kripto** dan mencetaknya **sekali** ke log server dengan penanda `[ADMIN-SEED]` (lihat Function Logs di Vercel), simpan lalu ganti via menu Pengguna.
+> ⚠️ **Sejak v1.7.0 (Task 124, mandat owner): password BAWAAN `B3rk@h165165` tersimpan di kode** (`DEFAULT_SEED_PASSWORD` di `src/lib/admin-auth.ts`) untuk **instalasi baru** — repo ini publik, jadi password itu hukumnya TERKETAHUI dan **wajib diganti setelah login pertama**. Aturan bootstrap (tabel `AdminUser` kosong):
+> 1. **Produksi (disarankan)** — set env `ADMIN_SEED_PASSWORDS` berisi JSON per akun: `{"ceo":"KataSandiKuat1!","admin":"KataSandiKuat2!",…}` (minimal 8 karakter per akun). Entri env **menimpa** password bawaan untuk akun tersebut; akun tanpa entri env memakai password bawaan. Buka `/admin` → seed berjalan otomatis dengan password itu.
+> 2. **Instalasi baru / sandbox tanpa env** — keenam akun memakai password bawaan `B3rk@h165165`; server mencetak peringatan `[ADMIN-SEED] Password BAWAAN dari kode dipakai untuk akun: …` (nilai password tidak dicetak). Login, lalu **ganti password** akun lewat menu Pengguna (OWNER) atau Profil Saya.
 >
-> ⚠️ **Riwayat**: 6 password lama pernah ter-commit (v1.0.0–v1.1.0) dan tercantum di README — hukumnya TERKETAHUI. Jika akun produksi Anda masih memakai salah satunya, GANTI SEKARANG via dashboard (OWNER → Pengguna → ubah password). Rotasi rutin juga lewat menu yang sama. Role `CATALOG` ada di union `AdminRole` & NAV namun tidak punya akun default (disiapkan untuk kurator katalog).
+> ⚠️ **Riwayat**: 6 password lama pernah ter-commit (v1.0.0–v1.1.0), dihapus pada v1.2.0 (temuan audit I-01), lalu password bawaan tunggal dikembalikan pada v1.7.0 atas mandat owner setelah risiko dijelaskan. Akun yang SUDAH ADA di database **tidak berubah** oleh aturan ini (seed hanya berjalan saat tabel kosong). Jika akun produksi Anda memakai password bawaan atau salah satu password lama, GANTI SEKARANG via dashboard (OWNER → Pengguna → ubah password). Rotasi rutin juga lewat menu yang sama. Role `CATALOG` ada di union `AdminRole` & NAV namun tidak punya akun default (disiapkan untuk kurator katalog).
 
 ### Kenapa scheduler follow-up TIDAK ada di sini (v1.1.0)
 
@@ -525,7 +525,7 @@ Buka `http://localhost:3000` → otomatis `redirect("/admin")`. Halaman login Mi
 
 ### Langkah 5 — Login & uji RBAC
 
-1. Login sebagai `ceo` dengan password dari `ADMIN_SEED_PASSWORDS` (atau log `[ADMIN-SEED]`) → semua tab tampil (OWNER).
+1. Login sebagai `ceo` dengan password dari `ADMIN_SEED_PASSWORDS`, atau password bawaan `B3rk@h165165` bila instalasi baru tanpa env (lalu ganti)
 2. Logout, login sebagai `karyawan` dengan password bootstrap-nya → hanya tab terbatas; menu Master Operations & manajemen tim hilang.
 3. **Uji guard server-side** (bukan cuma UI) — dengan cookie sesi karyawan:
    ```bash
@@ -653,7 +653,7 @@ caddy validate --config Caddyfile && systemctl reload caddy
 | A | `www` | IP publik VPS | 3600 | opsional |
 | TXT | `@` | (verifikasi bila diminta penyedia) | 3600 | opsional |
 
-Setelah DNS resolve: buka `https://pusatperizinan.web.id/admin` → login → **segera ganti 6 password default** (§05).
+Setelah DNS resolve: buka `https://pusatperizinan.web.id/admin` → login ( password dari `ADMIN_SEED_PASSWORDS` — di produksi JANGAN andalkan password bawaan) → **segera ganti password bawaan/soft default** (§05).
 
 ### Langkah 8 — Uji sinkronisasi lintas-app di produksi
 
@@ -734,7 +734,7 @@ Salin `.env.example` → `.env`, isi nilai. **Nilai nyata hanya di env runtime �
 | **Auth** | `ADMIN_SECRET` | ✅ WAJIB | kunci HMAC token sesi — ≥ 32 karakter acak; tanpa ini produksi menolak login |
 | **Auth** | `ADMIN_USERNAME` | opsional | username akun RBAC utk skrip smoke QA (default `admin`) — bukan jalur bypass; login selalu lewat akun |
 | **Auth** | `ADMIN_PASSWORD` | opsional | password AKUN RBAC yang dipakai skrip smoke QA (verify-followup/verify-recovery) — sejak v1.3.0 BUKAN lagi jalur bypass login |
-| **Auth** | `ADMIN_SEED_PASSWORDS` | opsional | JSON per akun `{"admin":"..."}` — dipakai seed 6 akun default SAAT tabel kosong (Task 77) |
+| **Auth** | `ADMIN_SEED_PASSWORDS` | opsional | JSON per akun `{"admin":"..."}` — dipakai seed 6 akun default SAAT tabel kosong dan **menimpa password bawaan** per akun (v1.7.0) |
 | **Sinkron** | `PUSATPERIZINAN_ORIGIN` | ✅ WAJIB | origin situs publik, tujuan webhook revalidate (default `https://pusatperizinan.com`) |
 | **Sinkron** | `REVALIDATE_SECRET` | ✅ WAJIB | Bearer webhook — **harus sama** dengan repo saudara; kosong = webhook ditolak 501 di sana |
 | **Sinkron** | `INDEXNOW_KEY` | opsional | kunci IndexNow Bing/Yandex untuk ping URL situs publik saat konten terbit |
@@ -841,7 +841,8 @@ Semua tampilan versi WAJIB membaca dari file ini — **dilarang hardcode nomor v
 
 | Versi | Tanggal (WIB) | Nama rilis | Task | Sorotan |
 |---|---|---|---|---|
-| **1.6.1** | 2027-01-02 | 🔐 Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras | 123 | Bug kritis "sesi beku" (peran beku ≤ 12 jam) diperbaiki; Keluar kini terjangkau di laptop; anti login-CSRF, anti enumerasi timing, API admin no-store; Next 16.5.3; smoke `test:login` 79 PASS |
+| **1.7.0** | 2027-01-02 | 🔑 Kunci Bawaan — Password Bootstrap untuk Instalasi Baru | 124 | Password bawaan `B3rk@h165165` untuk instalasi baru (mandat owner; env `ADMIN_SEED_PASSWORDS` menimpa; akun lama tidak berubah; wajib diganti setelah login pertama) |
+| 1.6.1 | 2027-01-02 | 🔐 Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras | 123 | Bug kritis "sesi beku" (peran beku ≤ 12 jam) diperbaiki; Keluar kini terjangkau di laptop; anti login-CSRF, anti enumerasi timing, API admin no-store; Next 16.5.3; smoke `test:login` 79 PASS |
 | 1.6.0 | 2027-01-01 | 🗼 Menara Kendali — Kokpit Keuangan, Kalender, Jejak Audit & Manajemen Akun | 122 | Panel keuangan, Kalender, Jejak Audit, Pengguna, Refund UI, Profil Saya, invoice cetak, halaman error |
 | **1.1.0** | 2026-12-13 | 🛡️ Perisai Mission Control — Hardening Keamanan & Sinkronisasi | 76 | 2 fix kritis auth (gate login + 2 endpoint PII), throttle login, scheduler liar dimatikan, config dibersihkan, ver.json + versi 3 sumber disinkronkan, `.env.example` baru |
 | 1.0.0 | 2026-12-13 | 🚀 Mission Control Terpisah — RBAC + Master Operations | 75 | dashboard berdiri sendiri, satu database dgn situs publik, RBAC 6 akun, MO 17 register, webhook lintas-app terbukti E2E |
@@ -907,7 +908,7 @@ PostgreSQL 16 service → `npm install` (+contract emit) → `db:init`/`db:sign`
 - 26 titik `verifyToken` seluruhnya di-await (audit otomatis per route).
 - `tsc --noEmit` 0 error, `eslint` 0 temuan.
 - Seluruh mutasi tulis ber-guard role server-side.
-- Kredensial nol di kode (password default dianggap terketahui → wajib diganti).
+- Kredensial: sejak v1.7.0 password BAWAAN ada di kode atas mandat owner (dianggap terketahui → wajib diganti setelah login pertama; produksi memakai `ADMIN_SEED_PASSWORDS`). Password lain (secret, token) nol di kode.
 - Setiap bug fix menulis lesinya di CHANGELOG + WORKLOG (append-only, tidak pernah dihapus).
 
 ---
@@ -981,7 +982,7 @@ Login OWNER → `PATCH /api/admin/users` (aktif/nonaktifkan). Efektif **seketika
 <details>
 <summary><b>Kenapa password default terlihat di source code?</b></summary>
 
-Desain bootstrap: owner tanpa akses terminal bisa login pertama (seed otomatis idempoten). Karena ter-commit, password itu dianggap terketahui — WAJIB diganti lewat UI/API sebelum go-live (checklist [§08 langkah 5](#08-tutorial-super-lengkap-menjalankan-lokal)).
+Desain bootstrap: owner tanpa akses terminal bisa login pertama (seed otomatis idempoten). Password bawaan `B3rk@h165165` (v1.7.0) sengaja ada di kode atas mandat owner — repo ini publik sehingga password itu dianggap terketahui: WAJIB diganti lewat UI/API sebelum go-live, dan di produksi gunakan `ADMIN_SEED_PASSWORDS` agar password bawaan tidak pernah dipakai (checklist [§08 langkah 5](#08-tutorial-super-lengkap-menjalankan-lokal)).
 </details>
 
 <details>

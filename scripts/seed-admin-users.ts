@@ -2,8 +2,10 @@
 // PUSATPERIZINAN.WEB.ID — skrip seed 6 akun RBAC (Task 75)
 // Idempoten: hanya mengisi bila tabel AdminUser kosong.
 // Jalankan: npx tsx scripts/seed-admin-users.ts
-// Password default tercantum di README.md — WAJIB diganti setelah
-// login pertama (OWNER bisa ganti via /api/admin/users PATCH).
+// Password bootstrap (Task 124, v1.7.0): env ADMIN_SEED_PASSWORDS bila ada,
+// selain itu password BAWAAN DEFAULT_SEED_PASSWORD di src/lib/admin-auth.ts
+// (repo publik → WAJIB diganti setelah login pertama; OWNER bisa ganti via
+// menu Pengguna / PATCH /api/admin/users).
 // ============================================================
 import { ensureAdminUsersSeeded } from "../src/lib/admin-auth";
 import { db } from "../src/lib/db";

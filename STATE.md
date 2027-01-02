@@ -8,13 +8,20 @@
 | Peran | Dashboard admin terpisah untuk PusatPerizinan.com (mandat Task 75) |
 | Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma **35 model**) |
 | Stack | Next.js 16.5.3 · React 19 · Prisma ORM 8 RC (8.0.0-rc.27 / orm-postgres rc.20 — lihat §2) · standalone build (Hostinger Node.js) |
-| Versi | v1.6.1 "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi" |
-| Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side; **sejak v1.6.1 peran/nama sesi dibaca dari DB tiap request** (perubahan peran berlaku seketika), request lintas situs ditolak 403, timing anti-enumerasi, API admin `no-store` |
+| Versi | v1.7.0 "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru" |
+| Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama; **password BAWAAN instalasi baru `B3rk@h165165` ada di kode (v1.7.0, mandat owner; env ADMIN_SEED_PASSWORDS menimpa per akun; wajib diganti setelah login pertama)**; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side; **sejak v1.6.1 peran/nama sesi dibaca dari DB tiap request** (perubahan peran berlaku seketika), request lintas situs ditolak 403, timing anti-enumerasi, API admin `no-store` |
 | Modul | 12 tab dashboard (per role) + Master Operations 17 register (MoEntry) + CMS Layanan + Konten & SEO |
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status Saat Ini (2027-01-02 — Task 123, v1.6.1 · Gembok Hidup)
+## 2. Status Saat Ini (2027-01-02 — Task 124, v1.7.0 · Kunci Bawaan)
+
+- ✅ **v1.7.0 "Kunci Bawaan" (Task 124)** — mandat owner setelah risiko dijelaskan: `DEFAULT_SEED_PASSWORD = "B3rk@h165165"` di `src/lib/admin-auth.ts`. Dipakai HANYA saat tabel AdminUser kosong dan akun tidak punya entri env `ADMIN_SEED_PASSWORDS` (env menimpa per akun). Akun yang sudah ada di database TIDAK berubah (terverifikasi 401 utk password bawaan pada akun lama). Peringatan `[ADMIN-SEED]` tercetak tanpa nilai password.
+- ⚠️ **Repo publik → password bawaan = TERKETAHUI.** Wajib diganti setelah login pertama (OWNER → Pengguna / Profil Saya); di produksi tetap disarankan `ADMIN_SEED_PASSWORDS`. Riwayat aturan: v1.0 ada 6 password default → v1.2.0 dihapus (audit I-01) → v1.7.0 password bawaan tunggal dikembalikan atas mandat owner.
+- ✅ QA: instalasi baru E2E (5 akun + bawaan → 200; akun env: bawaan 401, env 200) · regresi: test:login 79/0 · admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0 · test:tools 175.
+- 📌 **Jawaban pertanyaan owner "apa user id dan passwordnya?"**: user id = `ceo`, `admin`, `manager`, `editor`, `seo`, `karyawan`. Password **server produksi tidak berubah** oleh rilis ini — akun produksi sudah ada sejak Task 75/77 dengan password dari `ADMIN_SEED_PASSWORDS` server atau acak yang dulu dicetak di log. Cara memakai password bawaan di produksi: login sebagai ceo → menu Pengguna → reset password akun; bila terkunci total: `UPDATE "AdminUser" SET "passwordHash" = '<hash>' WHERE email = '<email>'` lewat klien SQL, dengan hash scrypt (`scrypt$<salt-hex-16B>$<scrypt-64B-hex>`).
+
+## 2a. Status Arsip (2027-01-02 — Task 123, v1.6.1 · Gembok Hidup) — diarsipkan Task 124
 
 - ✅ **v1.6.1 "Gembok Hidup" (Task 123)** — audit & perbaikan menyeluruh gerbang login (mandat owner: "test login … pastikan tidak ada bug satupun") + penyegaran dependensi. **Bug kritis diperbaiki: "sesi beku"** — peran pada sesi aktif tidak pernah dicek ulang (akun yang diturunkan OWNER tetap berhak ADMIN ≤ 12 jam); kini `verifyToken` membaca id/email/nama/**peran** dari DB pada setiap request. **Bug UX diperbaiki: tombol "Keluar" tidak terjangkau di viewport < ±1.190 px** (sidebar sticky tanpa gulir) — staf laptop tidak bisa logout; nav kini menggulir sendiri.
 - ✅ Pengerasan `/api/admin/auth`: tolak request lintas situs (403; login CSRF terbukti diterima sebelumnya) · scrypt umpan agar "user tak dikenal" ≈ "password salah" (±38 ms vs ±38 ms; sebelumnya 4 vs 35 ms) · karakter kontrol dibersihkan · batas masukan 120/512 · DB gagal → 503 (bukan 400) · `Cache-Control: no-store` untuk seluruh `/api/admin/*`. Fokus awal login di username; password dikosongkan setelah gagal.

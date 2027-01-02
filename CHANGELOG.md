@@ -1,3 +1,22 @@
+## 🔑 [1.7.0] — 2027-01-02 — "Kunci Bawaan — Password Bootstrap untuk Instalasi Baru" (Task 124)
+
+Atas mandat owner ("kerjakan") setelah risikonya dijelaskan: password bawaan untuk instalasi baru kembali tersimpan di kode. Ini **membalik sebagian** keputusan Task 77 (v1.2.0) yang menghapus password default dari repo — dicatat apa adanya di bawah.
+
+### ✨ Added
+- **`DEFAULT_SEED_PASSWORD` = `B3rk@h165165`** di `src/lib/admin-auth.ts`: dipakai **hanya** saat tabel `AdminUser` kosong (instalasi baru) **dan** akun tersebut tidak punya entri valid di env `ADMIN_SEED_PASSWORDS`. Urutan prioritas: (1) env per akun (minimal 8 karakter) → (2) password bawaan. Jalur "password acak kripto" dari Task 77 digantikan password bawaan.
+- Peringatan di log server saat password bawaan terpakai: `[ADMIN-SEED] Password BAWAAN dari kode dipakai untuk akun: …` — **nilai password tidak dicetak**.
+
+### ⚠️ Security (keputusan owner — dibaca sadar)
+- Repo ini **publik**, sehingga password bawaan hukumnya **TERKETAHUI**: wajib diganti setelah login pertama (OWNER → menu Pengguna, atau Profil Saya). Di produksi, tetap disarankan menetapkan `ADMIN_SEED_PASSWORDS` agar password bawaan tidak pernah terpakai.
+- **Akun yang sudah ada di database tidak berubah** — seed hanya berjalan saat tabel kosong (terverifikasi: akun lama menolak password bawaan, 401).
+
+### 📝 Docs
+- README §05 ("6 akun default"), Quick Start, §08, §09, §11, §15, FAQ, dan `.env.example` disesuaikan agar tidak lagi menyatakan "tidak ada password di repo"; riwayat aturan (v1.0 → v1.2 → v1.7) dicatat lengkap. Komentar kepala `scripts/seed-admin-users.ts` yang usang diperbaiki.
+
+### 🧪 QA
+- **Instalasi baru (database kosong, env hanya untuk `admin`)**: `ceo`, `manager`, `editor`, `seo`, `karyawan` login dengan password bawaan → **200**; `admin` + password bawaan → **401**, `admin` + password env → **200** (env menimpa); peringatan tercetak, nilai password tidak ada di log; seed idempoten.
+- Regresi build produksi v1.7.0 pada database lama: `test:login` **79 PASS / 0 FAIL** · `test:admintools` 113 / 0 / 0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0 · test:tools 175 PASS.
+
 ## 🔐 [1.6.1] — 2027-01-02 — "Gembok Hidup — Sesi Ikut Basis Data, Gerbang Login Keras & Penyegaran Dependensi" (Task 123)
 
 Atas permintaan owner ("install kedua repo, upgrade apa yang belum di-upgrade, test login pusatperizinan.web.id pastikan tidak ada bug satupun, push ke GitHub"): gerbang login diaudit menyeluruh — pembacaan kode, pemrotesan HTTP pada build produksi (token palsu, CSRF, timing, throttle, muatan tepi), dan E2E browser desktop + ponsel — lalu setiap temuan diperbaiki dan dikunci dengan smoke test regresi.
