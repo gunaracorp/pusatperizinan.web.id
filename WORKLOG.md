@@ -209,3 +209,19 @@ Work Log:
 
 Stage Summary:
 - v1.7.1 "Petunjuk Jelas" — login yang gagal kini menyebut sebabnya (database belum dikonfigurasi / tabel belum dibuat / tidak terjangkau / ADMIN_SECRET tidak valid), dan /api/health memeriksa keduanya dalam satu alamat. Untuk pemilik: deploy ulang main terbaru di Vercel, buka /api/health, ikuti hints; password bawaan B3rk@h165165 hanya berlaku bila tabel akun masih kosong.
+
+---
+Task ID: 126
+Agent: Z.ai Code (main agent; mandat owner: "tolong brandingkan pasang gambar diatas … gambar resepsionis untuk di pasang login lalu jadikan gambar kedua itu sebagai terserah kamu mau pasang dimana … updates ke github")
+Task: Branding PusatPerizinan.com di dashboard — rilis v1.8.0 "Wajah Baru".
+
+Work Log:
+- Laporan owner: /api/health produksi → 404 Mission Control. Pemeriksaan: /api/version produksi masih 1.7.0 → v1.7.1 (yang memuat /api/health) BELUM terpasang di Vercel; perlu deploy ulang dari main (dicatat di STATE §2).
+- Aset: 2 gambar dari upload (resepsionis 5000×3333 JPG 893 KB; fasad kantor 2000×1333 JPG 534 KB) dioptimasi dgn sharp → public/brand/resepsionis.webp (2000×1333, 152 KB) & public/brand/kantor-fasad.webp (1800×1200, 201 KB). JPG asli tidak di-commit.
+- src/components/admin/login.tsx ditulis ulang tata letaknya (logika submit/fokus tidak berubah): main flex-col → lg:flex-row; section brand h-60 di ponsel / lg:w-[55%] min-h-screen; satu <Image fill priority sizes="(min-width:1024px) 55vw, 100vw" object-[55%_center]>; dua tirai gradien; blok brand (logo-icon-white.webp 44 px + nama + tagline + since 2009 + keterangan Mission Control). Formulir lg:w-[45%].
+- Halaman error (not-found, error, global-error): latar fasad kantor + tirai (bg-stone-950/50 + gradien) + kartu bg-stone-900/85 backdrop-blur + baris brand di bawah (not-found & error). global-error tetap tanpa dependensi proyek (<img> polos). Iterasi visual: tirai pertama terlalu gelap (gedung nyaris tak terlihat) → diringankan; tirai kiri login 70% → 55%.
+- QA browser (Chromium, build produksi): desktop 1440×900 (panel 792 px, varian gambar 792 w), laptop 1366×768, ponsel 390×844 (baner 240 px, varian 390 w, tanpa gulir horizontal); fokus awal admin-username; login salah → alert + password kosong + fokus password; login benar → dashboard; 404 menampilkan latar; console 0 error. Regresi: test:login 83/0 · admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+- VERSIONING 8 titik v1.8.0 (MINOR): version.ts · package.json + lockfile · ver.json (12 rilis) · /api/version · CHANGELOG · WORKLOG · STATE · README (tabel versi & riwayat rilis).
+
+Stage Summary:
+- v1.8.0 "Wajah Baru" — halaman login kini berbranding dengan foto lobi PusatPerizinan.com (panel kiri di desktop, baner di ponsel) dan foto fasad kantor menghiasi halaman 404/500; perilaku login tidak berubah. Pemilik perlu deploy ulang di Vercel agar v1.7.1 (diagnosis /api/health) dan v1.8.0 ini aktif.

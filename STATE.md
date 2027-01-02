@@ -8,13 +8,20 @@
 | Peran | Dashboard admin terpisah untuk PusatPerizinan.com (mandat Task 75) |
 | Database | SAMA dengan situs publik — satu DATABASE_URL (skema kanonik salinan contract.prisma **35 model**) |
 | Stack | Next.js 16.5.3 · React 19 · Prisma ORM 8 RC (8.0.0-rc.27 / orm-postgres rc.20 — lihat §2) · standalone build (Hostinger Node.js) |
-| Versi | v1.7.1 "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan" |
+| Versi | v1.8.0 "Wajah Baru — Branding PusatPerizinan.com di Login & Halaman Error" |
 | Auth | RBAC 6 akun AdminUser (scrypt) — seed otomatis saat login pertama; **password BAWAAN instalasi baru `B3rk@h165165` ada di kode (v1.7.0, mandat owner; env ADMIN_SEED_PASSWORDS menimpa per akun; wajib diganti setelah login pertama)**; login WAJIB username (jalur legacy ADMIN_PASSWORD dihapus v1.3.0); SELURUH endpoint tulis ber-gate hasRole server-side; **sejak v1.6.1 peran/nama sesi dibaca dari DB tiap request** (perubahan peran berlaku seketika), request lintas situs ditolak 403, timing anti-enumerasi, API admin `no-store` |
 | Modul | 12 tab dashboard (per role) + Master Operations 17 register (MoEntry) + CMS Layanan + Konten & SEO |
 | Sinkron situs publik | webhook POST {PUSATPERIZINAN_ORIGIN}/api/internal/revalidate (Bearer REVALIDATE_SECRET) saat konten terbit; ISR 300s di situs publik sebagai fallback |
 | Cron | TIDAK ADA di sini — follow-up/recovery hanya jalan di situs publik (anti duplikasi) |
 
-## 2. Status Saat Ini (2027-01-02 — Task 125, v1.7.1 · Petunjuk Jelas)
+## 2. Status Saat Ini (2027-01-02 — Task 126, v1.8.0 · Wajah Baru)
+
+- ✅ **v1.8.0 "Wajah Baru" (Task 126)** — branding atas permintaan owner: login dua panel (foto lobi/resepsionis + blok brand PUSATPERIZINAN.COM · Licensing Consultancy Services · PT. Top Konsultan Internasional — Since 2009; baner atas di ponsel) dan foto fasad kantor sebagai latar halaman 404/500/global-error. Aset WebP dioptimasi di `public/brand/` (152 KB & 201 KB); dimuat responsif via next/image. Jalur autentikasi tidak berubah.
+- ✅ QA: browser 1440×900 / 1366×768 / 390×844 (console 0 error, tanpa gulir horizontal) · test:login 83/0 · admintools 113/0/0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+- 📌 **PRODUKSI BELUM TERPASANG:** pemilik melaporkan `/api/health` → 404. `/api/version` produksi = **1.7.0** (Vercel) → v1.7.1 (diagnosis login + /api/health) dan v1.8.0 belum ter-deploy; tidak ada auto-deploy dari `main` yang terlihat (v1.7.1 sudah >1 jam di main tanpa terpasang). **Owner perlu deploy ulang di Vercel** (Deployments → Redeploy commit terbaru `main`). Akar masalah login di produksi tetap: kueri basis data gagal (503 pada v1.7.0) → lihat §2b/§2c dan `/api/health` setelah deploy.
+- 📌 Gambar brand: `public/brand/resepsionis.webp` (login) & `public/brand/kantor-fasad.webp` (error). Ganti file dgn nama sama untuk memperbarui.
+
+## 2c. Status Arsip (2027-01-02 — Task 125, v1.7.1 · Petunjuk Jelas) — diarsipkan Task 126
 
 - ✅ **v1.7.1 "Petunjuk Jelas" (Task 125)** — laporan owner "Request tidak valid" saat login di produksi. DIAGNOSIS: **produksi (Vercel) masih menjalankan v1.3.1 (2026-12-14)** — bukan main; pada kode lama setiap exception login menjadi "Request tidak valid". Perbaikan sesi ini (v1.6.1–v1.7.0) belum terpasang di sana.
 - ✅ Kode: login menjelaskan sebab (503 DB_NOT_CONFIGURED/DB_SCHEMA_MISSING/DB_UNREACHABLE · 500 ADMIN_SECRET_INVALID · 400 BODY_UNREADABLE) + API baru **GET /api/health** (publik, no-store, tanpa rahasia) → status basis data & ADMIN_SECRET + hint perbaikan.

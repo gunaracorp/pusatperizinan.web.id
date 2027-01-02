@@ -1,3 +1,19 @@
+## 🎨 [1.8.0] — 2027-01-02 — "Wajah Baru — Branding PusatPerizinan.com di Login & Halaman Error" (Task 126)
+
+Atas permintaan owner (*"tolong brandingkan pasang gambar diatas … aku pilih resepsionis untuk di pasang login lalu jadikan gambar kedua itu sebagai terserah kamu mau pasang dimana"*).
+
+### ✨ Added
+- **Halaman login berformat dua panel.** Di layar lebar: panel kiri (55%) berisi foto lobi/resepsionis PusatPerizinan.com dengan blok brand — logo, **PUSATPERIZINAN.COM · Licensing Consultancy Services · PT. Top Konsultan Internasional — Since 2009** — dan keterangan Mission Control; formulir tetap di panel kanan. Di ponsel: foto menjadi baner atas (240 px) dengan blok brand ringkas, formulir di bawahnya. Tirai gradien memastikan teks terbaca.
+- **Foto fasad kantor (papan nama PusatPerizinan.com)** menjadi latar halaman **404, 500, dan global-error**, dgn kartu pesan di atasnya dan baris brand kecil di bawah. `global-error` memakai `<img>` polos agar tetap tampil walau optimizer gambar ikut gagal.
+- Aset baru `public/brand/`: `resepsionis.webp` (5000×3333 JPG 893 KB → 2000×1333 WebP 152 KB) dan `kantor-fasad.webp` (2000×1333 JPG 534 KB → 1800×1200 WebP 201 KB), dioptimasi dengan sharp. Gambar login dimuat lewat `next/image` responsif (`sizes`, `priority`): satu elemen untuk ponsel & desktop — browser hanya mengunduh varian yang sesuai (terukur: varian 390 w di ponsel, 792 w di desktop 1440).
+
+### 🔒 Security
+- Tidak ada perubahan pada jalur autentikasi: seluruh perilaku v1.6.1 tetap (fokus awal di username, password dikosongkan & difokuskan ulang setelah gagal, pesan sebab kegagalan v1.7.1). Gambar dekoratif bersifat `alt=""`/`aria-hidden`; sumber gambar same-origin (CSP `img-src 'self'`).
+
+### 🧪 QA
+- E2E browser (Chromium) pada build produksi: 1440×900 · 1366×768 · 390×844 — login salah → pesan inline, password dikosongkan, fokus kembali ke password; login benar → dashboard; tanpa gulir horizontal; **console 0 error**. Halaman 404 menampilkan latar fasad + kartu pesan.
+- Regresi: `test:login` **83 PASS / 0 FAIL** · `test:admintools` 113 / 0 / 0 SKIP · HRIS 28 · Payroll 47 · tsc 0 · eslint 0.
+
 ## 🩺 [1.7.1] — 2027-01-02 — "Petunjuk Jelas — Sebab Kegagalan Login & Pemeriksaan Kesehatan" (Task 125)
 
 Atas laporan owner: *"Request tidak valid — aku login di pusatperizinan.web.id tapi ini yang keluar, fix dulu ini biar bisa login."* Pemeriksaan situs langsung: `/api/version` produksi melaporkan **1.3.1 (2026-12-14)** di Vercel — perbaikan login v1.6.1 dan password bawaan v1.7.0 **belum terpasang** di sana. Pada versi lama itu "Request tidak valid" adalah pesan generik untuk setiap exception di handler login (basis data tidak terjangkau / tabel belum dibuat / `ADMIN_SECRET` tidak valid), sehingga pemilik tidak mendapat petunjuk apa pun.
